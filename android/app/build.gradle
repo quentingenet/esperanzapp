@@ -57,7 +57,7 @@ android {
 tasks.whenTaskAdded { task ->
     if (task.name == 'bundleRelease') {
         task.doLast {
-            def version = getGitVersionName()
+            def version = android.defaultConfig.versionName
             def outputDir = new File("${buildDir}/outputs/bundle/release")
             def src = new File(outputDir, "app-release.aab")
             def dst = new File(outputDir, "EsperanzApp-v${version}-release.aab")
