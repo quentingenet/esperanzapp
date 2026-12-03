@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useHabitLogs } from "./useHabitLogs";
 import { getHabitLogsByHabitId, getAllHabitLogs, recordHabitRelapse } from "@/db";
-import type { HabitLog } from "@/types";
+import { toEventTimestamp } from "@/utils/dates";
+import type { HabitLog, HabitStats } from "@/types";
 
 vi.mock("@/db", () => ({
   getHabitLogsByHabitId: vi.fn(),
@@ -241,6 +242,66 @@ describe("useHabitLogs", () => {
         stats = (await result.current.getStatsBatch(["1"]))["1"];
       });
       expect(stats).toMatchObject({ currentStreak: 5, totalRelapses: 2 });
+    });
+  });
+
+  describe("24h streaks with timestamped logs", () => {
+    async function statsAt(now: Date, logs: HabitLog[]): Promise<HabitStats> {
+      vi.setSystemTime(now);
+      vi.mocked(getAllHabitLogs).mockResolvedValue(logs);
+      const { result } = renderHook(() => useHabitLogs());
+      let stats: HabitStats | undefined;
+      await act(async () => {
+        stats = (await result.current.getStatsBatch(["1"]))["1"];
+      });
+      return stats!;
+    }
+    const ts = (y: number, m: number, d: number, h: number, min = 0) =>
+      toEventTimestamp(new Date(y, m, d, h, min));
+
+    it("a relapse at 23:00 only counts as 1 day at 23:00 the next day", async () => {
+      const r = ts(2024, 0, 15, 23);
+      const logs = [startLog("2024-01-01"), relapseLog(r), { ...startLog(r), id: "s2" }];
+      expect((await statsAt(new Date(2024, 0, 16, 0, 30), logs)).currentStreak).toBe(0);
+      expect((await statsAt(new Date(2024, 0, 16, 22, 59), logs)).currentStreak).toBe(0);
+      expect((await statsAt(new Date(2024, 0, 16, 23, 0), logs)).currentStreak).toBe(1);
+      expect((await statsAt(new Date(2024, 0, 17, 23, 0), logs)).currentStreak).toBe(2);
+    });
+
+    it("two days after a relapse shows 2, not more (Play Store review scenario)", async () => {
+      const r = ts(2024, 0, 15, 23);
+      const logs = [startLog("2024-01-01"), relapseLog(r), { ...startLog(r), id: "s2" }];
+      expect((await statsAt(new Date(2024, 0, 17, 23, 30), logs)).currentStreak).toBe(2);
+    });
+
+    it("mixed legacy start + timestamped relapse: closed streak measured to the relapse time", async () => {
+      const r = ts(2024, 0, 10, 8);
+      const stats = await statsAt(new Date(2024, 0, 15, 12), [
+        startLog("2024-01-01"),
+        relapseLog(r),
+        { ...startLog(r), id: "s2" },
+      ]);
+      // Jan 1 00:00 -> Jan 10 08:00 = 9 full days; Jan 10 08:00 -> Jan 15 12:00 = 5 days
+      expect(stats).toMatchObject({
+        currentStreak: 5,
+        longestStreak: 9,
+        averageStreak: 7,
+        totalRelapses: 1,
+        startDate: "2024-01-01",
+        lastRelapseDate: "2024-01-10",
+        currentStreakStart: r,
+      });
+    });
+
+    it("orders same-day events by time, not by string shape", async () => {
+      // legacy start on Jan 10 (midnight), relapse later that day at 18:00
+      const r = ts(2024, 0, 10, 18);
+      const stats = await statsAt(new Date(2024, 0, 12, 19), [
+        relapseLog(r),
+        { ...startLog(r), id: "s2" },
+        startLog("2024-01-05"),
+      ]);
+      expect(stats).toMatchObject({ currentStreak: 2, longestStreak: 5, totalRelapses: 1 });
     });
   });
 });

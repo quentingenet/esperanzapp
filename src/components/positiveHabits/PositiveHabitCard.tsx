@@ -77,7 +77,7 @@ export function PositiveHabitCard({
               </svg>
             </span>
           )}
-          <Box sx={{ flex: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box
               onClick={onToggle}
               onKeyDown={(e) => {
@@ -92,20 +92,25 @@ export function PositiveHabitCard({
               aria-label={isExpanded ? t("common.collapse") : t("common.expand")}
               sx={{ cursor: "pointer", mb: 1.5 }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, minWidth: 0 }}>
                 <SvgIcon
                   aria-hidden="true"
                   sx={{ width: 20, height: 20, color: positiveHabit.color, flexShrink: 0 }}
                 >
                   <path d={positiveHabit.icon} />
                 </SvgIcon>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, flex: 1 }}>
+                <Typography
+                  variant="subtitle1"
+                  noWrap
+                  title={positiveHabit.label}
+                  sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}
+                >
                   {positiveHabit.label}
                 </Typography>
                 <Chip
                   label={t(`treatments.form.frequencies.${positiveHabit.frequency}`)}
                   size="small"
-                  sx={{ fontSize: "11px" }}
+                  sx={{ fontSize: "11px", flexShrink: 0 }}
                 />
                 <IconButton
                   size="small"
@@ -114,7 +119,11 @@ export function PositiveHabitCard({
                     onEdit();
                   }}
                   aria-label={t("common.edit")}
-                  sx={{ color: "text.disabled", "&:hover": { color: "primary.main" } }}
+                  sx={{
+                    flexShrink: 0,
+                    color: "text.disabled",
+                    "&:hover": { color: "primary.main" },
+                  }}
                 >
                   <SvgIcon fontSize="small" aria-hidden="true">
                     <path d={EDIT_PATH} />
@@ -127,13 +136,17 @@ export function PositiveHabitCard({
                     onDelete();
                   }}
                   aria-label={t("common.delete")}
-                  sx={{ color: "text.disabled", "&:hover": { color: "error.main" } }}
+                  sx={{ flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
                 >
                   <SvgIcon fontSize="small" aria-hidden="true">
                     <path d={DELETE_PATH} />
                   </SvgIcon>
                 </IconButton>
-                <SvgIcon fontSize="small" aria-hidden="true" sx={{ color: "text.disabled" }}>
+                <SvgIcon
+                  fontSize="small"
+                  aria-hidden="true"
+                  sx={{ color: "text.disabled", flexShrink: 0 }}
+                >
                   <path d={isExpanded ? CHEVRON_UP : CHEVRON_DOWN} />
                 </SvgIcon>
               </Box>

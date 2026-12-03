@@ -362,7 +362,8 @@
       "after30days": "{{name}}, você aguentou {{days}} dias. Isso é imenso. Tudo o que você aprendeu fica com você.",
       "day0": "{{name}}, o importante é tentar. Recomece quando estiver pronto."
     },
-    "dateLabel": "Data da recaída"
+    "dateLabel": "Data da recaída",
+    "timeLabel": "Hora da recaída"
   },
   "treatments": {
     "title": "Meus tratamentos",

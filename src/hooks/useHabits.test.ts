@@ -9,6 +9,7 @@ import {
   deleteHabit,
   updateHabitsSortOrder,
 } from "@/db";
+import { isEventTimestamp, toInstant } from "@/utils/dates";
 import type { Habit } from "@/types";
 
 vi.mock("@/db", () => ({
@@ -132,6 +133,34 @@ describe("useHabits", () => {
       ).rejects.toThrow("startDate cannot be in the future");
     });
     expect(createHabitWithInitialLog).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("addHabitWithInitialLog starting today records the current instant as the initial log", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2024, 5, 1, 15, 42, 7));
+    const { result } = renderHook(() => useHabits());
+    await act(async () => {
+      await result.current.addHabitWithInitialLog({ ...habitData, startDate: "2024-06-01" });
+    });
+    const [data, initial] = vi.mocked(createHabitWithInitialLog).mock.calls[0]!;
+    expect(data.startDate).toBe("2024-06-01");
+    expect(isEventTimestamp(initial)).toBe(true);
+    expect(toInstant(initial).getTime()).toBe(new Date(2024, 5, 1, 15, 42, 7).getTime());
+    vi.useRealTimers();
+  });
+
+  it("addHabitWithInitialLog back-dated to a past day keeps a date-only initial log", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2024, 5, 1, 15, 42));
+    const { result } = renderHook(() => useHabits());
+    await act(async () => {
+      await result.current.addHabitWithInitialLog({ ...habitData, startDate: "2024-05-20" });
+    });
+    expect(createHabitWithInitialLog).toHaveBeenCalledWith(
+      { ...habitData, startDate: "2024-05-20" },
+      "2024-05-20",
+    );
     vi.useRealTimers();
   });
 

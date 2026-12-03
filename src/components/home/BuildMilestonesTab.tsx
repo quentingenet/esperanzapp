@@ -71,7 +71,13 @@ export function BuildMilestonesTab() {
                     <path d={CHEVRON_DOWN} />
                   </SvgIcon>
                 }
-                sx={{ minHeight: 56, px: 2 }}
+                sx={{
+                  minHeight: 56,
+                  px: 2,
+                  // Lets the label shrink and ellipsize instead of pushing the grade badge
+                  // and the expand chevron off-screen.
+                  "& .MuiAccordionSummary-content": { minWidth: 0 },
+                }}
               >
                 <Box
                   sx={{
@@ -93,6 +99,7 @@ export function BuildMilestonesTab() {
                     variant="subtitle1"
                     sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}
                     noWrap
+                    title={habit.label}
                   >
                     {habit.label}
                   </Typography>

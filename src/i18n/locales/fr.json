@@ -362,7 +362,8 @@
       "after30days": "{{name}}, tu as tenu {{days}} jours. C'est immense. Tout ce que tu as appris reste avec toi.",
       "day0": "{{name}}, l'important c'est d'essayer. Recommence quand tu es prêt."
     },
-    "dateLabel": "Date de la rechute"
+    "dateLabel": "Date de la rechute",
+    "timeLabel": "Heure de la rechute"
   },
   "treatments": {
     "title": "Mes traitements",

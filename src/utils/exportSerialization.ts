@@ -9,6 +9,7 @@ import type {
   PositiveHabit,
   PositiveHabitLog,
 } from "@/types";
+import { isEventTimestamp } from "./dates";
 
 const EVENT_TYPES: readonly EventType[] = ["start", "relapse"];
 const FREQUENCIES: readonly Frequency[] = ["daily", "weekly", "monthly"];
@@ -112,7 +113,27 @@ function validateHabitLog(v: unknown): HabitLog {
   if (!isStr(eventType) || !isEventType(eventType))
     throw new Error(`habitLogs: invalid eventType "${String(eventType)}"`);
   if (!isDate(eventDate)) throw new Error("habitLogs: eventDate must be YYYY-MM-DD");
-  return { id, habitId, eventType, eventDate };
+  return { id, habitId, eventType, eventDate: withEventAt(eventDate, l["eventAt"]) };
+}
+
+// Habit logs may carry an exact time (v1.3.0+). On the wire, eventDate always stays a bare
+// YYYY-MM-DD and the full timestamp travels in an extra, optional field ("eventAt" in JSON,
+// a trailing HABIT_LOG_TIMES section in CSV). Older app versions ignore unknown JSON fields
+// and unknown CSV sections, so files exported by this version still import there (the time
+// of day is simply dropped), and legacy-only exports stay byte-identical. EXPORT_VERSION is
+// therefore unchanged.
+function withEventAt(eventDate: string, eventAt: unknown): string {
+  if (eventAt === undefined) return eventDate;
+  if (!isEventTimestamp(eventAt) || eventAt.slice(0, 10) !== eventDate)
+    throw new Error("habitLogs: eventAt must be a timestamp on the same day as eventDate");
+  return eventAt;
+}
+
+type WireHabitLog = HabitLog & { eventAt?: string };
+
+function toWireHabitLog(l: HabitLog): WireHabitLog {
+  const date = l.eventDate.slice(0, 10);
+  return date === l.eventDate ? l : { ...l, eventDate: date, eventAt: l.eventDate };
 }
 
 function validateTreatment(v: unknown): Treatment {
@@ -280,6 +301,10 @@ export function buildExportPayload(
   };
 }
 
+export function serializeExportPayload(payload: ExportPayload): string {
+  return JSON.stringify({ ...payload, habitLogs: payload.habitLogs.map(toWireHabitLog) }, null, 2);
+}
+
 export function parseExportPayload(raw: string): ExportPayload {
   const parsed: unknown = JSON.parse(raw);
   if (typeof parsed !== "object" || parsed === null) {
@@ -359,7 +384,7 @@ export function payloadToCSV(payload: ExportPayload): string {
     "",
     "HABIT_LOGS",
     row(["id", "habitId", "eventType", "eventDate"]),
-    ...payload.habitLogs.map((l) => row([l.id, l.habitId, l.eventType, l.eventDate])),
+    ...payload.habitLogs.map((l) => row([l.id, l.habitId, l.eventType, l.eventDate.slice(0, 10)])),
   );
 
   sections.push(
@@ -436,6 +461,17 @@ export function payloadToCSV(payload: ExportPayload): string {
     ),
   );
 
+  // Last section on purpose, and only when needed: see withEventAt.
+  const timed = payload.habitLogs.filter((l) => l.eventDate.length > 10);
+  if (timed.length > 0) {
+    sections.push(
+      "",
+      "HABIT_LOG_TIMES",
+      row([...HABIT_LOG_TIME_COLS]),
+      ...timed.map((l) => row([l.id, l.eventDate])),
+    );
+  }
+
   return sections.join("\n");
 }
 
@@ -450,6 +486,7 @@ const HABIT_COLS_LEGACY = [
 ] as const;
 const HABIT_COLS = [...HABIT_COLS_LEGACY, "isCustom"] as const;
 const HABIT_LOG_COLS = ["id", "habitId", "eventType", "eventDate"] as const;
+const HABIT_LOG_TIME_COLS = ["id", "eventAt"] as const;
 const TREATMENT_COLS = [
   "id",
   "label",
@@ -600,6 +637,8 @@ export function parseCSVPayload(raw: string): ExportPayload {
     POSITIVE_HABIT_COLS_LEGACY,
   );
   const positiveHabitLogRows = parseSection("POSITIVE_HABIT_LOGS", POSITIVE_HABIT_LOG_COLS);
+  // Absent in CSVs exported before v1.3.0 or without any timestamped habit log.
+  const habitLogTimeRows = parseSection("HABIT_LOG_TIMES", HABIT_LOG_TIME_COLS);
 
   function readIsCustomCSV(v: string, context: string): boolean {
     if (v !== "0" && v !== "1")
@@ -630,6 +669,16 @@ export function parseCSVPayload(raw: string): ExportPayload {
     if (!isDate(eventDate)) throw new Error("habitLogs: eventDate must be YYYY-MM-DD");
     return { id, habitId, eventType, eventDate };
   });
+
+  const habitLogById = new Map(habitLogs.map((l) => [l.id, l]));
+  const timedIds = new Set<string>();
+  for (const [id, eventAt] of habitLogTimeRows) {
+    const target = id !== undefined ? habitLogById.get(id) : undefined;
+    if (!target || timedIds.has(target.id))
+      throw new Error("habitLogTimes: id must reference a habit log exactly once");
+    timedIds.add(target.id);
+    target.eventDate = withEventAt(target.eventDate, eventAt);
+  }
 
   const treatments: Treatment[] = treatmentRows.map(
     ([id, label, frequency, reminderTime, reminderEnabledStr, reminderDayStr, createdAt]) => {

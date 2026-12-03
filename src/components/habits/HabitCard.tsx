@@ -90,16 +90,28 @@ export function HabitCard({
             )}
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-                <Box sx={{ flex: 1 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-                    <SvgIcon aria-hidden="true" sx={{ width: 20, height: 20, color: habit.color }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, minWidth: 0 }}>
+                    <SvgIcon
+                      aria-hidden="true"
+                      sx={{ width: 20, height: 20, color: habit.color, flexShrink: 0 }}
+                    >
                       <path d={habit.icon} />
                     </SvgIcon>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+                    <Typography
+                      variant="subtitle1"
+                      noWrap
+                      title={habit.label}
+                      sx={{ fontWeight: 600, lineHeight: 1.2, minWidth: 0 }}
+                    >
                       {habit.label}
                     </Typography>
                   </Box>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", overflowWrap: "anywhere" }}
+                  >
                     {t("habits.counter.since", {
                       label: habit.label.toLowerCase(),
                       date: formattedStart,

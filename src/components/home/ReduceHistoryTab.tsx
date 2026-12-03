@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared";
 import { useHabits } from "@/hooks";
 import { getAllHabitLogs } from "@/db";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
+import { compareEventDates } from "@/utils/dates";
 import { logError } from "@/utils/logger";
 import { COLORS } from "@/theme/tokens";
 import type { HabitLog } from "@/types";
@@ -41,7 +42,7 @@ export function ReduceHistoryTab() {
           if (!habit) return [];
           return [{ ...log, habitLabel: habit.label, habitColor: habit.color }];
         });
-        all.sort((a, b) => b.eventDate.localeCompare(a.eventDate));
+        all.sort((a, b) => compareEventDates(b.eventDate, a.eventDate));
         setItems(mergeRelapseRestart(all));
       } catch (e: unknown) {
         logError("ReduceHistoryTab.load", e);

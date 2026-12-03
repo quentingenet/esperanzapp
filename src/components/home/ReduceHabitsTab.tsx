@@ -9,7 +9,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { HabitCard, HabitDetailModal, HabitForm } from "@/components/habits";
 import { ConfirmDialog, EmptyState, SortableList } from "@/components/shared";
-import { useHabits, useHabitLogs, useNotifications } from "@/hooks";
+import { useHabits, useHabitLogs, useNotifications, useStreakClock } from "@/hooks";
 import { useOnboardingStore } from "@/store";
 import { toast } from "@/store/toastStore";
 import { usePendingDeepLinkStore } from "@/store/pendingDeepLinkStore";
@@ -65,7 +65,11 @@ export function ReduceHabitsTab() {
     });
   }, [getPermissionStatus]);
 
+  // Recompute streaks when a 24h boundary passes or the app returns to the foreground.
+  const streakClock = useStreakClock(statsMap);
+
   useEffect(() => {
+    void streakClock;
     const seq = ++statsLoadSeqRef.current;
     void getStatsBatch(habits.map((h) => h.id))
       .then((map) => {
@@ -75,7 +79,7 @@ export function ReduceHabitsTab() {
       .catch((e: unknown) => {
         logError("ReduceHabitsTab.getStatsBatch", e);
       });
-  }, [habits, getStatsBatch]);
+  }, [habits, getStatsBatch, streakClock]);
 
   // Opens the detail modal for a habit targeted by a notification tap. Reactive (subscribed to
   // the queue) rather than a one-shot lazy initializer, since ReduceHabitsTab may already be

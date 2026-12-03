@@ -3,7 +3,7 @@ import Typography from "@mui/material/Typography";
 import { addDays, format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
-import { todayLocalDate } from "@/utils";
+import { todayLocalDate, toInstant } from "@/utils";
 import { GradeBadge } from "@/components/shared";
 import { GRADES, getGrade } from "@/utils/grades";
 import type { HabitStats } from "@/types";
@@ -42,11 +42,12 @@ export function HabitMilestoneTab({ stats, userName }: HabitMilestoneTabProps) {
       {GRADES.map((grade) => {
         const unlocked = stats.currentStreak >= grade.threshold;
         const daysLeft = grade.threshold - stats.currentStreak;
-        const unlockDateStr = format(
-          addDays(parseISO(today), grade.threshold - stats.currentStreak),
-          "P",
-          { locale: dateLocale },
-        );
+        // Anchored on the streak start so a timestamped start (24h days) gives the real day
+        // the milestone is reached; for legacy starts both formulas give the same date.
+        const unlockDate = stats.currentStreakStart
+          ? addDays(toInstant(stats.currentStreakStart), grade.threshold)
+          : addDays(parseISO(today), grade.threshold - stats.currentStreak);
+        const unlockDateStr = format(unlockDate, "P", { locale: dateLocale });
         return (
           <Box
             key={grade.threshold}

@@ -1,14 +1,16 @@
 import { useCallback } from "react";
 import { getHabitLogsByHabitId, getAllHabitLogs, recordHabitRelapse } from "@/db";
-import { diffInDays, todayLocalDate } from "@/utils";
+import { compareEventDates, elapsedDays } from "@/utils";
 import type { HabitLog, HabitStats } from "@/types";
 
 const EVENT_ORDER: Record<string, number> = { relapse: 0, start: 1 };
 
-function computeStats(logs: HabitLog[]): HabitStats {
-  const today = todayLocalDate();
+// A "day" of streak = 24h elapsed since the streak started (same wall-clock time, DST-aware).
+// Legacy date-only logs are anchored at local midnight, which makes this identical to the
+// calendar-day count used before v1.3.0 (see src/test/compat/legacyStats.test.ts).
+function computeStats(logs: HabitLog[], now: Date = new Date()): HabitStats {
   const sorted = [...logs].sort((a, b) => {
-    const dateDiff = a.eventDate.localeCompare(b.eventDate);
+    const dateDiff = compareEventDates(a.eventDate, b.eventDate);
     if (dateDiff !== 0) return dateDiff;
     return (EVENT_ORDER[a.eventType] ?? 0) - (EVENT_ORDER[b.eventType] ?? 0);
   });
@@ -17,6 +19,7 @@ function computeStats(logs: HabitLog[]): HabitStats {
   let longestStreak = 0;
   let totalRelapses = 0;
   const streaks: number[] = [];
+  // Full eventDate of the start that opened the running streak (may carry a time).
   let streakStart: string | null = null;
   let startDate = "";
   let lastRelapseDate: string | null = null;
@@ -24,13 +27,13 @@ function computeStats(logs: HabitLog[]): HabitStats {
   for (const log of sorted) {
     if (log.eventType === "start") {
       if (!startDate) startDate = log.eventDate.slice(0, 10);
-      if (!streakStart) streakStart = log.eventDate.slice(0, 10);
+      if (!streakStart) streakStart = log.eventDate;
     } else {
       if (!startDate) continue;
       totalRelapses++;
       lastRelapseDate = log.eventDate.slice(0, 10);
       if (streakStart) {
-        const days = diffInDays(streakStart, log.eventDate.slice(0, 10));
+        const days = elapsedDays(streakStart, log.eventDate);
         streaks.push(days);
         if (days > longestStreak) longestStreak = days;
       }
@@ -39,7 +42,7 @@ function computeStats(logs: HabitLog[]): HabitStats {
   }
 
   if (streakStart) {
-    currentStreak = Math.max(0, diffInDays(streakStart, today));
+    currentStreak = elapsedDays(streakStart, now);
     if (currentStreak > longestStreak) longestStreak = currentStreak;
     streaks.push(currentStreak);
   }

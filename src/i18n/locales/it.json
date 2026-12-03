@@ -362,7 +362,8 @@
       "after30days": "{{name}}, hai resistito {{days}} giorni. È enorme. Tutto quello che hai imparato rimane con te.",
       "day0": "{{name}}, l'importante è provarci. Ricomincia quando sei pronto."
     },
-    "dateLabel": "Data della ricaduta"
+    "dateLabel": "Data della ricaduta",
+    "timeLabel": "Ora della ricaduta"
   },
   "treatments": {
     "title": "I miei trattamenti",

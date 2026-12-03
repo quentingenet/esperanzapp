@@ -21,6 +21,8 @@ export function GradeBadge({ grade, size = "md" }: GradeBadgeProps) {
         px: s.px,
         py: s.py,
         borderRadius: "999px",
+        flexShrink: 0,
+        whiteSpace: "nowrap",
         bgcolor: grade.bgColor,
         color: grade.color,
       }}

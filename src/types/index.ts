@@ -33,6 +33,8 @@ export interface HabitStats {
   averageStreak: number;
   startDate: string;
   lastRelapseDate: string | null;
+  // Raw eventDate of the start that opened the running streak: "YYYY-MM-DD" (legacy, local
+  // midnight) or a full timestamp. Use toInstant() before doing date math on it.
   currentStreakStart: string | null;
 }
 

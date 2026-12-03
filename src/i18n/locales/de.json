@@ -362,7 +362,8 @@
       "after30days": "{{name}}, du hast {{days}} Tage durchgehalten. Das ist enorm. Alles, was du gelernt hast, bleibt bei dir.",
       "day0": "{{name}}, wichtig ist, es zu versuchen. Fang neu an, wenn du bereit bist."
     },
-    "dateLabel": "Datum des Rückfalls"
+    "dateLabel": "Datum des Rückfalls",
+    "timeLabel": "Uhrzeit des Rückfalls"
   },
   "treatments": {
     "title": "Meine Behandlungen",

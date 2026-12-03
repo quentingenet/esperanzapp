@@ -6,11 +6,13 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Typography from "@mui/material/Typography";
 import { DateCalendar } from "@mui/x-date-pickers/DateCalendar";
+import { TimePicker } from "@mui/x-date-pickers/TimePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
-import { format, parse, startOfDay } from "date-fns";
+import { isSameDay, isValid, parse, startOfDay } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
+import { toEventTimestamp, toInstant } from "@/utils/dates";
 import type { RelapseDialogProps } from "@/types";
 
 function getMessageKey(days: number): string {
@@ -32,6 +34,8 @@ export function RelapseDialog({
   const dateLocale = useDateLocale();
   const [today, setToday] = useState<Date>(() => startOfDay(new Date()));
   const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(new Date()));
+  // Only used for a past day: today's relapse is recorded at the exact current instant.
+  const [time, setTime] = useState<Date | null>(() => new Date());
   const messageKey = getMessageKey(stats.currentStreak);
 
   useEffect(() => {
@@ -51,8 +55,27 @@ export function RelapseDialog({
     ? rawMessage
     : rawMessage.replace(/^,\s*/, "").replace(/^(.)/, (c) => c.toUpperCase());
 
+  const isToday = selectedDate.getTime() === today.getTime();
+  // A past relapse may not be placed before the running streak started on that same day
+  // (it would sort before its start and be ignored by the stats).
+  const streakStart = stats.currentStreakStart ? toInstant(stats.currentStreakStart) : null;
+  const minTime = streakStart && isSameDay(streakStart, selectedDate) ? streakStart : undefined;
+
+  const pastInstant = (): Date | null => {
+    if (!time || !isValid(time)) return null;
+    const d = new Date(selectedDate);
+    d.setHours(time.getHours(), time.getMinutes(), 0, 0);
+    return d;
+  };
+  const past = isToday ? null : pastInstant();
+  const canConfirm = isToday || (past !== null && (!minTime || past >= minTime));
+
   const handleConfirm = () => {
-    onConfirm(format(selectedDate, "yyyy-MM-dd"));
+    if (isToday) {
+      onConfirm(toEventTimestamp(new Date()));
+      return;
+    }
+    if (past && canConfirm) onConfirm(toEventTimestamp(past));
   };
 
   return (
@@ -85,6 +108,15 @@ export function RelapseDialog({
             }}
             sx={{ width: "100%", mx: "auto" }}
           />
+          {!isToday && (
+            <TimePicker
+              value={time}
+              onChange={setTime}
+              {...(minTime ? { minTime } : {})}
+              label={t("relapse.timeLabel")}
+              sx={{ width: "100%", mt: 1 }}
+            />
+          )}
         </LocalizationProvider>
         <Typography variant="body2" sx={{ fontStyle: "italic", mt: 0.5 }}>
           {displayMessage}
@@ -106,6 +138,7 @@ export function RelapseDialog({
           variant="outlined"
           color="warning"
           onClick={handleConfirm}
+          disabled={!canConfirm}
           aria-label={t("relapse.confirmButton")}
           sx={{ minHeight: 44 }}
         >

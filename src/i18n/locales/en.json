@@ -362,7 +362,8 @@
       "after30days": "{{name}}, you held on for {{days}} days. That is immense. Everything you learned stays with you.",
       "day0": "{{name}}, what matters is trying. Start again when you're ready."
     },
-    "dateLabel": "Relapse date"
+    "dateLabel": "Relapse date",
+    "timeLabel": "Relapse time"
   },
   "treatments": {
     "title": "My treatments",

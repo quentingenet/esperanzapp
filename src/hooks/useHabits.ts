@@ -8,7 +8,8 @@ import {
   updateHabitsSortOrder,
 } from "@/db";
 import { useHabitsStore } from "@/store/habitsStore";
-import { todayLocalDate } from "@/utils";
+import { format } from "date-fns";
+import { toEventTimestamp } from "@/utils";
 import { logError } from "@/utils/logger";
 import {
   cancelMilestoneNotifications,
@@ -57,12 +58,17 @@ export function useHabits() {
 
   const addHabitWithInitialLog = useCallback(
     async (data: Omit<Habit, "id">): Promise<Habit> => {
-      if (data.startDate > todayLocalDate()) {
+      const now = new Date();
+      const today = format(now, "yyyy-MM-dd");
+      if (data.startDate > today) {
         throw new Error("startDate cannot be in the future");
       }
-      const created = await dbCreateHabitWithInitialLog(data, data.startDate);
+      // Started today -> the streak starts now (24h days). Back-dated to a past day -> local
+      // midnight of that day, as before (no time is asked for in the form).
+      const initialEventDate = data.startDate === today ? toEventTimestamp(now) : data.startDate;
+      const created = await dbCreateHabitWithInitialLog(data, initialEventDate);
       storeAdd(created);
-      void scheduleMilestoneNotifications(created.id, data.startDate);
+      void scheduleMilestoneNotifications(created.id, initialEventDate);
       return created;
     },
     [storeAdd],

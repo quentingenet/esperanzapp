@@ -362,7 +362,8 @@
       "after30days": "{{name}}, je hield {{days}} dagen vol. Dat is enorm. Alles wat je hebt geleerd blijft bij je.",
       "day0": "{{name}}, het gaat erom dat je het probeert. Begin opnieuw wanneer je er klaar voor bent."
     },
-    "dateLabel": "Datum van terugval"
+    "dateLabel": "Datum van terugval",
+    "timeLabel": "Tijdstip van terugval"
   },
   "treatments": {
     "title": "Mijn behandelingen",

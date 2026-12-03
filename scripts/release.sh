@@ -3,20 +3,19 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-# Require a tag on HEAD
-HEAD_TAG=$(git tag --points-at HEAD 2>/dev/null | head -1)
-if [[ -z "$HEAD_TAG" ]]; then
-  echo "Aucun tag sur HEAD. Crée le tag d'abord :"
-  echo "  git tag v1.1.58"
+# Version + versionCode come from android/app/build.gradle (scripts/app-version.mjs).
+npm run --silent version:check
+VERSION=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([^"]+)".*/\1/p' android/app/build.gradle)
+VERSION_CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' android/app/build.gradle)
+
+# Require the matching tag on HEAD (traceability of what was uploaded to Google Play)
+if ! git tag --points-at HEAD | grep -qx "v${VERSION}"; then
+  echo "HEAD n'a pas le tag v${VERSION}. Après avoir commité la version :"
+  echo "  git tag v${VERSION}"
   exit 1
 fi
 
-VERSION="${HEAD_TAG#v}"
-echo "==> Release $HEAD_TAG (versionCode=$(node -e "
-  const [maj,min,pat]='$VERSION'.split('.').map(Number);
-  if(pat>=100){console.error('Patch >= 100 : collision versionCode');process.exit(1);}
-  console.log(maj*10000+min*100+pat);
-"))"
+echo "==> Release v${VERSION} (versionCode=${VERSION_CODE})"
 
 echo ""
 echo "[1/4] Lint + tests (no CI yet - this is the only gate before a release build)..."

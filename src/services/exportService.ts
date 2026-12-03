@@ -13,6 +13,7 @@ import {
   parseExportPayload,
   payloadToCSV,
   parseCSVPayload,
+  serializeExportPayload,
   exportTimestamp,
   encryptPayload,
   decryptPayload,
@@ -81,7 +82,7 @@ async function buildPayload() {
 
 export async function exportToJSON(password?: string): Promise<ShareOutcome> {
   const payload = await buildPayload();
-  const serialized = JSON.stringify(payload, null, 2);
+  const serialized = serializeExportPayload(payload);
   const content = password ? await encryptPayload(serialized, password, "json") : serialized;
   return shareFile(`esperanzapp_export_${exportTimestamp()}.json`, content, "application/json");
 }
@@ -99,7 +100,7 @@ export async function exportToCSV(password?: string): Promise<ShareOutcome> {
 
 export async function saveJSONToFolder(password?: string): Promise<SaveOutcome> {
   const payload = await buildPayload();
-  const serialized = JSON.stringify(payload, null, 2);
+  const serialized = serializeExportPayload(payload);
   const content = password ? await encryptPayload(serialized, password, "json") : serialized;
   return saveToFolder(`esperanzapp_export_${exportTimestamp()}.json`, content, "application/json");
 }

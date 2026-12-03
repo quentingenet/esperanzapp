@@ -18,6 +18,7 @@ const HabitStatsTab = lazy(() =>
 import { useHabitLogs } from "@/hooks";
 import { logError } from "@/utils/logger";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
+import { compareEventDates } from "@/utils/dates";
 import type { Habit, HabitLog, HabitStats } from "@/types";
 
 export interface HistoryEntry extends HabitLog {
@@ -59,7 +60,7 @@ export function HabitDetailModal({
     };
   }, [habit.id, getLogsByHabit]);
 
-  const sorted = [...rawLogs].sort((a, b) => b.eventDate.localeCompare(a.eventDate));
+  const sorted = [...rawLogs].sort((a, b) => compareEventDates(b.eventDate, a.eventDate));
   const mergedLogs: HistoryEntry[] = mergeRelapseRestart(sorted);
 
   return (

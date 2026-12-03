@@ -9,3 +9,4 @@ export * from "./useOnboarding";
 export * from "./useNotifications";
 export * from "./useCalendar";
 export * from "./useAppUpdate";
+export * from "./useStreakClock";

@@ -1,4 +1,4 @@
-import { addDays, parse } from "date-fns";
+import { addDays } from "date-fns";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import i18n from "@/i18n";
@@ -12,6 +12,7 @@ import { GRADES } from "./grades";
 import { logError } from "@/utils/logger";
 import { stableHash31 } from "./stableHash31";
 import { toNotificationExtra } from "./notificationDeepLink";
+import { compareEventDates, toInstant } from "./dates";
 import type { HabitLog } from "@/types";
 
 // Slot cap must satisfy slot * GRADES.length + (GRADES.length - 1) < 1_000_000 so the
@@ -46,6 +47,7 @@ export async function cancelMilestoneNotifications(habitId: string): Promise<voi
 
 export async function scheduleMilestoneNotifications(
   habitId: string,
+  // Raw eventDate of the streak's start log: "YYYY-MM-DD" (local midnight) or a timestamp.
   streakStartDate: string,
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
@@ -58,7 +60,7 @@ export async function scheduleMilestoneNotifications(
   if (display !== "granted") return;
   await ensureReminderChannel();
 
-  const start = parse(streakStartDate, "yyyy-MM-dd", new Date());
+  const start = toInstant(streakStartDate);
   const now = new Date();
   // Allow same-day milestones even if their scheduled hour is already past:
   // rescheduleAllMilestoneNotifications() cancels ALL pending alarms then reschedules,
@@ -75,10 +77,21 @@ export async function scheduleMilestoneNotifications(
   const BASE_MINUTES = 10 * 60;
   const STAGGER_MINUTES = 10;
 
+  // A milestone is reached when `threshold` full days have elapsed since the streak start
+  // (same wall-clock time, matching the in-app counter). It is announced at the grade's
+  // morning slot on that day, or right when it is reached if that happens later in the day.
+  // Reached at night (>= QUIET_START_HOUR) -> announced at the next morning slot instead.
+  // Legacy starts are at midnight, so they always land on the slot: unchanged schedule.
+  const QUIET_START_HOUR = 22;
+
   const notifications = GRADES.map((grade, i) => {
-    const target = addDays(start, grade.threshold);
+    const reached = addDays(start, grade.threshold);
     const totalMin = BASE_MINUTES + i * STAGGER_MINUTES;
+    let target = new Date(reached);
     target.setHours(Math.floor(totalMin / 60), totalMin % 60, 0, 0);
+    if (reached > target) {
+      target = reached.getHours() >= QUIET_START_HOUR ? addDays(target, 1) : reached;
+    }
     if (target < startOfToday) return null;
 
     const label = i18n.t(grade.labelKey);
@@ -111,8 +124,7 @@ function getStreakStart(logs: HabitLog[]): string | null {
   let latest: string | null = null;
   for (const log of logs) {
     if (log.eventType === "start") {
-      const d = log.eventDate.slice(0, 10);
-      if (!latest || d > latest) latest = d;
+      if (!latest || compareEventDates(log.eventDate, latest) > 0) latest = log.eventDate;
     }
   }
   return latest;
