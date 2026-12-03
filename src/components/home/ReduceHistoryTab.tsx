@@ -4,10 +4,11 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/shared";
-import { useHabits } from "@/hooks";
+import { useDateLocale, useHabits } from "@/hooks";
 import { getAllHabitLogs } from "@/db";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
 import { compareEventDates } from "@/utils/dates";
+import { formatEventDate } from "@/utils/formatEventDate";
 import { logError } from "@/utils/logger";
 import { COLORS } from "@/theme/tokens";
 import type { HabitLog } from "@/types";
@@ -22,6 +23,7 @@ const EVENT_COLORS = { start: COLORS.eventStart, relapse: COLORS.eventRelapse } 
 
 export function ReduceHistoryTab() {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const { habits, loadHabits, loading: habitsLoading } = useHabits();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -81,7 +83,7 @@ export function ReduceHistoryTab() {
               </Box>
               <Box sx={{ pb: 1 }}>
                 <Typography variant="caption" color="text.secondary">
-                  {item.eventDate.slice(0, 10)}
+                  {formatEventDate(item.eventDate, dateLocale, t)}
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 500, color: item.habitColor }}>
                   {item.habitLabel}

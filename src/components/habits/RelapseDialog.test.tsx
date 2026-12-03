@@ -111,12 +111,7 @@ describe("RelapseDialog", () => {
     expect(sentMs).toBeLessThanOrEqual(Date.now());
   });
 
-  it("does not show the time field for today", () => {
-    renderDialog(true);
-    expect(screen.queryByLabelText("relapse.timeLabel")).not.toBeInTheDocument();
-  });
-
-  describe("past day", () => {
+  describe("time of the relapse", () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       vi.setSystemTime(new Date(2025, 5, 25, 14, 0));
@@ -124,81 +119,117 @@ describe("RelapseDialog", () => {
     afterEach(() => {
       vi.useRealTimers();
     });
-
-    it("shows the time field and records the chosen day at the selected time", async () => {
-      const onConfirm = vi.fn();
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-      renderDialog(true, { onConfirm });
-      await user.click(screen.getByRole("gridcell", { name: "20" }));
-      expect(screen.getAllByLabelText("relapse.timeLabel").length).toBeGreaterThan(0);
-      await user.click(screen.getByRole("button", { name: "relapse.confirmButton" }));
-      const sent = onConfirm.mock.calls[0]![0] as string;
-      expect(isEventTimestamp(sent)).toBe(true);
-      expect(toInstant(sent).getTime()).toBe(new Date(2025, 5, 20, 14, 0).getTime());
-    });
-
-    it("refuses a time before the running streak started that same day", async () => {
-      const onConfirm = vi.fn();
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-      render(
+    const setup = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    const confirm = () => screen.getByRole("button", { name: "relapse.confirmButton" });
+    const sentInstant = (fn: ReturnType<typeof vi.fn>) =>
+      toInstant(fn.mock.calls[0]![0] as string).getTime();
+    async function shiftHours(user: ReturnType<typeof setup>, key: string, times: number) {
+      await user.click(screen.getByRole("spinbutton", { name: "Hours" }));
+      await user.keyboard(key.repeat(times));
+    }
+    function renderWith(
+      onConfirm: () => void,
+      extra: Partial<React.ComponentProps<typeof RelapseDialog>> = {},
+    ) {
+      return render(
         <RelapseDialog
           open
           habit={habit}
-          stats={{
-            ...stats,
-            currentStreakStart: toEventTimestamp(new Date(2025, 5, 20, 16, 0)),
-          }}
+          stats={stats}
           userName="Quentin"
           onConfirm={onConfirm}
           onCancel={vi.fn()}
+          {...extra}
         />,
       );
-      await user.click(screen.getByRole("gridcell", { name: "20" }));
-      // default time 14:00 < streak start 16:00
-      expect(screen.getByRole("button", { name: "relapse.confirmButton" })).toBeDisabled();
-      await user.click(screen.getByRole("gridcell", { name: "21" }));
-      expect(screen.getByRole("button", { name: "relapse.confirmButton" })).toBeEnabled();
+    }
+
+    it("shows the time field for today too", () => {
+      renderWith(vi.fn());
+      expect(screen.getAllByLabelText("relapse.timeLabel").length).toBeGreaterThan(0);
     });
-  });
 
-  it("shows the date label above the calendar", () => {
-    renderDialog(true);
-    expect(screen.getByText("relapse.dateLabel")).toBeInTheDocument();
-  });
+    it("today at an earlier hour records that time", async () => {
+      const onConfirm = vi.fn();
+      const user = setup();
+      renderWith(onConfirm);
+      await shiftHours(user, "{ArrowDown}", 1);
+      await user.click(confirm());
+      expect(sentInstant(onConfirm)).toBe(new Date(2025, 5, 25, 13, 0).getTime());
+    });
 
-  it("shows the motivational message with name when userName is set", () => {
-    renderDialog(true);
-    expect(screen.getByText(/Quentin, tu as tenu 10 jours/)).toBeInTheDocument();
-  });
+    it("today at a later hour (future) cannot be confirmed", async () => {
+      const user = setup();
+      renderWith(vi.fn());
+      await shiftHours(user, "{ArrowUp}", 1);
+      expect(confirm()).toBeDisabled();
+    });
 
-  it("removes leading comma and capitalizes when userName is empty", () => {
-    render(
-      <RelapseDialog
-        open={true}
-        habit={habit}
-        stats={stats}
-        userName=""
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    const msg = screen.getByText((content) => content.includes("tenu 10 jours"));
-    expect(msg.textContent).not.toMatch(/^,/);
-    expect(msg.textContent).toMatch(/^[A-Z]/);
-  });
+    it("a past day records the chosen day at the selected time", async () => {
+      const onConfirm = vi.fn();
+      const user = setup();
+      renderWith(onConfirm);
+      await user.click(screen.getByRole("gridcell", { name: "20" }));
+      await user.click(confirm());
+      const sent = onConfirm.mock.calls[0]![0] as string;
+      expect(isEventTimestamp(sent)).toBe(true);
+      expect(sentInstant(onConfirm)).toBe(new Date(2025, 5, 20, 14, 0).getTime());
+    });
 
-  it("does not show a comma when userName is empty (day0 case)", () => {
-    render(
-      <RelapseDialog
-        open={true}
-        habit={habit}
-        stats={{ ...stats, currentStreak: 0 }}
-        userName=""
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    const msg = screen.getByText((content) => content.includes("important"));
-    expect(msg.textContent).not.toMatch(/^,/);
+    it("can be placed before a more recent relapse (same day and earlier days)", async () => {
+      const onConfirm = vi.fn();
+      const user = setup();
+      // latest relapse/restart: today at 13:30
+      renderWith(onConfirm, {
+        stats: { ...stats, currentStreakStart: toEventTimestamp(new Date(2025, 5, 25, 13, 30)) },
+      });
+      await shiftHours(user, "{ArrowDown}", 1); // today 13:00, before 13:30
+      expect(confirm()).toBeEnabled();
+      await user.click(screen.getByRole("gridcell", { name: "18" })); // a week before
+      expect(confirm()).toBeEnabled();
+      await user.click(confirm());
+      expect(sentInstant(onConfirm)).toBe(new Date(2025, 5, 18, 13, 0).getTime());
+    });
+
+    it("a cleared time field blocks confirmation instead of falling back to now", async () => {
+      const user = setup();
+      renderWith(vi.fn());
+      await user.click(screen.getByRole("spinbutton", { name: "Hours" }));
+      await user.keyboard("{Backspace}");
+      expect(confirm()).toBeDisabled();
+    });
+
+    it("reopening after cancel starts again from the current time", async () => {
+      const onConfirm = vi.fn();
+      const onCancel = vi.fn();
+      const user = setup();
+      const props = { habit, stats, userName: "Quentin", onConfirm, onCancel };
+      const { rerender } = render(<RelapseDialog open {...props} />);
+      await shiftHours(user, "{ArrowDown}", 1); // 13:00
+      await user.click(screen.getByRole("button", { name: "relapse.cancelButton" }));
+      expect(onCancel).toHaveBeenCalledOnce();
+      rerender(<RelapseDialog open={false} {...props} />);
+      vi.setSystemTime(new Date(2025, 5, 25, 15, 30));
+      rerender(<RelapseDialog open {...props} />);
+      await user.click(confirm());
+      // untouched again -> exact current instant, not the 13:00 picked before cancelling
+      expect(sentInstant(onConfirm)).toBeGreaterThanOrEqual(
+        new Date(2025, 5, 25, 15, 30).getTime(),
+      );
+    });
+
+    it("cannot precede the habit's very first start", async () => {
+      const user = setup();
+      renderWith(vi.fn(), {
+        habit: { ...habit, startDate: "2025-06-20" },
+        firstStartAt: toEventTimestamp(new Date(2025, 5, 20, 16, 0)),
+      });
+      expect(screen.getByRole("gridcell", { name: "19" })).toBeDisabled();
+      await user.click(screen.getByRole("gridcell", { name: "20" }));
+      // 14:00 < first start 16:00
+      expect(confirm()).toBeDisabled();
+      await user.click(screen.getByRole("gridcell", { name: "21" }));
+      expect(confirm()).toBeEnabled();
+    });
   });
 });

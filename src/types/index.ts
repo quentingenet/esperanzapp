@@ -180,6 +180,9 @@ export interface RelapseDialogProps {
   habit: Habit;
   stats: HabitStats;
   userName: string;
+  // Raw eventDate of the habit's earliest "start" log; relapses cannot precede it.
+  // Falls back to habit.startDate (local midnight) while logs are loading.
+  firstStartAt?: string | undefined;
   onConfirm: (date: string) => void;
   onCancel: () => void;
 }

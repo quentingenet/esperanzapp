@@ -425,7 +425,9 @@
     "emptyBuild": "Noch kein Fortschritt aufgezeichnet.",
     "start": "Gestartet",
     "relapse": "Rückfall",
-    "relapseRestart": "Rückfall, Neustart"
+    "relapseRestart": "Rückfall, Neustart",
+    "dateAtTime": "{{date}} um {{time}}",
+    "timeFormat": "HH:mm"
   },
   "export": {
     "saveSuccess": "Datei in Dokumente gespeichert",

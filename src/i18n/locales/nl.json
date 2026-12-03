@@ -425,7 +425,9 @@
     "emptyBuild": "Nog geen voortgang opgeslagen.",
     "start": "Gestart",
     "relapse": "Terugval",
-    "relapseRestart": "Terugval, nieuw begin"
+    "relapseRestart": "Terugval, nieuw begin",
+    "dateAtTime": "{{date}} om {{time}}",
+    "timeFormat": "HH:mm"
   },
   "export": {
     "saveSuccess": "Bestand opgeslagen in Documenten",

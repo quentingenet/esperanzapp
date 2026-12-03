@@ -1,10 +1,10 @@
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
-import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
 import { COLORS } from "@/theme/tokens";
+import { formatEventDate } from "@/utils/formatEventDate";
 import type { HistoryEntry } from "./HabitDetailModal";
 
 const EVENT_COLORS = { start: COLORS.streakBlue, relapse: COLORS.relapseOrange } as const;
@@ -43,7 +43,7 @@ export function HabitHistoryTab({ logs }: HabitHistoryTabProps) {
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary">
-                {format(parseISO(log.eventDate.slice(0, 10)), "P", { locale: dateLocale })}
+                {formatEventDate(log.eventDate, dateLocale, t)}
               </Typography>
               <Typography variant="body2" color={log.eventType === "relapse" ? "error" : "primary"}>
                 {t(log.displayKey ?? `history.${log.eventType}`)}

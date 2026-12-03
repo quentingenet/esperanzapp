@@ -293,6 +293,28 @@ describe("useHabitLogs", () => {
       });
     });
 
+    it("a relapse back-filled before a more recent one splits the older streak only", async () => {
+      const recent = ts(2024, 0, 10, 20, 41);
+      const backfilled = ts(2024, 0, 5, 9);
+      const stats = await statsAt(new Date(2024, 0, 12, 21), [
+        startLog("2024-01-01"),
+        relapseLog(recent),
+        { ...startLog(recent), id: "s2" },
+        // recorded afterwards, dated earlier
+        { ...relapseLog(backfilled), id: "r3" },
+        { ...startLog(backfilled), id: "s3" },
+      ]);
+      // Jan 1 -> Jan 5 09:00 = 4, Jan 5 09:00 -> Jan 10 20:41 = 5, Jan 10 20:41 -> now = 2
+      expect(stats).toMatchObject({
+        currentStreak: 2,
+        longestStreak: 5,
+        averageStreak: 4,
+        totalRelapses: 2,
+        lastRelapseDate: "2024-01-10",
+        currentStreakStart: recent,
+      });
+    });
+
     it("orders same-day events by time, not by string shape", async () => {
       // legacy start on Jan 10 (midnight), relapse later that day at 18:00
       const r = ts(2024, 0, 10, 18);

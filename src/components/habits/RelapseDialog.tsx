@@ -27,6 +27,7 @@ export function RelapseDialog({
   habit,
   stats,
   userName,
+  firstStartAt,
   onConfirm,
   onCancel,
 }: RelapseDialogProps) {
@@ -34,8 +35,10 @@ export function RelapseDialog({
   const dateLocale = useDateLocale();
   const [today, setToday] = useState<Date>(() => startOfDay(new Date()));
   const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(new Date()));
-  // Only used for a past day: today's relapse is recorded at the exact current instant.
-  const [time, setTime] = useState<Date | null>(() => new Date());
+  // null = not touched by the user: "now" (today's relapse then keeps its exact seconds).
+  const [time, setTime] = useState<Date | null>(null);
+  // Current instant for rendering (default time, future check), refreshed while open.
+  const [now, setNow] = useState<Date>(() => new Date());
   const messageKey = getMessageKey(stats.currentStreak);
 
   useEffect(() => {
@@ -49,6 +52,25 @@ export function RelapseDialog({
     }, ms);
     return () => clearTimeout(timer);
   }, [today]);
+
+  useEffect(() => {
+    if (!open) return;
+    const tick = () => {
+      setNow(new Date());
+    };
+    const first = setTimeout(tick, 0);
+    const interval = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(interval);
+    };
+  }, [open]);
+
+  // The dialog stays mounted while closed: each opening starts again from "now".
+  const close = (then: () => void) => {
+    setTime(null);
+    then();
+  };
   const habitStart = startOfDay(parse(habit.startDate, "yyyy-MM-dd", new Date()));
   const rawMessage = t(messageKey, { name: userName, days: stats.currentStreak });
   const displayMessage = userName.trim()
@@ -56,32 +78,40 @@ export function RelapseDialog({
     : rawMessage.replace(/^,\s*/, "").replace(/^(.)/, (c) => c.toUpperCase());
 
   const isToday = selectedDate.getTime() === today.getTime();
-  // A past relapse may not be placed before the running streak started on that same day
-  // (it would sort before its start and be ignored by the stats).
-  const streakStart = stats.currentStreakStart ? toInstant(stats.currentStreakStart) : null;
-  const minTime = streakStart && isSameDay(streakStart, selectedDate) ? streakStart : undefined;
+  // A relapse can be placed anywhere in the past, including before more recent relapses (the
+  // stats re-order events by instant), but never before the habit's very first start (it would
+  // sort before it and be ignored) nor in the future.
+  const firstStart = toInstant(firstStartAt ?? habit.startDate);
+  const minTime = isSameDay(firstStart, selectedDate) ? firstStart : undefined;
 
-  const pastInstant = (): Date | null => {
-    if (!time || !isValid(time)) return null;
+  const chosenInstant = (at: Date): Date | null => {
+    if (time === null && isToday) return at;
+    const hm = time ?? at;
+    if (!isValid(hm)) return null;
     const d = new Date(selectedDate);
-    d.setHours(time.getHours(), time.getMinutes(), 0, 0);
+    d.setHours(hm.getHours(), hm.getMinutes(), 0, 0);
     return d;
   };
-  const past = isToday ? null : pastInstant();
-  const canConfirm = isToday || (past !== null && (!minTime || past >= minTime));
+  const isAllowed = (d: Date | null, at: Date): d is Date =>
+    d !== null && d <= at && d >= firstStart;
+  const canConfirm = isAllowed(chosenInstant(now), now);
 
   const handleConfirm = () => {
-    if (isToday) {
-      onConfirm(toEventTimestamp(new Date()));
-      return;
+    const at = new Date();
+    const d = chosenInstant(at);
+    if (isAllowed(d, at)) {
+      close(() => {
+        onConfirm(toEventTimestamp(d));
+      });
     }
-    if (past && canConfirm) onConfirm(toEventTimestamp(past));
   };
 
   return (
     <Dialog
       open={open}
-      onClose={onCancel}
+      onClose={() => {
+        close(onCancel);
+      }}
       fullWidth
       maxWidth="xs"
       slotProps={{ backdrop: { sx: { backdropFilter: "blur(4px)" } } }}
@@ -108,15 +138,17 @@ export function RelapseDialog({
             }}
             sx={{ width: "100%", mx: "auto" }}
           />
-          {!isToday && (
-            <TimePicker
-              value={time}
-              onChange={setTime}
-              {...(minTime ? { minTime } : {})}
-              label={t("relapse.timeLabel")}
-              sx={{ width: "100%", mt: 1 }}
-            />
-          )}
+          <TimePicker
+            value={time ?? now}
+            onChange={(v) => {
+              // A cleared field must block confirmation, not silently fall back to "now".
+              setTime(v ?? new Date(NaN));
+            }}
+            {...(minTime ? { minTime } : {})}
+            {...(isToday ? { maxTime: now } : {})}
+            label={t("relapse.timeLabel")}
+            sx={{ width: "100%", mt: 1 }}
+          />
         </LocalizationProvider>
         <Typography variant="body2" sx={{ fontStyle: "italic", mt: 0.5 }}>
           {displayMessage}
@@ -127,7 +159,9 @@ export function RelapseDialog({
           fullWidth
           variant="contained"
           autoFocus
-          onClick={onCancel}
+          onClick={() => {
+            close(onCancel);
+          }}
           aria-label={t("relapse.cancelButton")}
           sx={{ minHeight: 48, borderRadius: 2 }}
         >

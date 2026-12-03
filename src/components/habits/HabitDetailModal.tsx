@@ -62,6 +62,9 @@ export function HabitDetailModal({
 
   const sorted = [...rawLogs].sort((a, b) => compareEventDates(b.eventDate, a.eventDate));
   const mergedLogs: HistoryEntry[] = mergeRelapseRestart(sorted);
+  // `sorted` is newest first: the earliest start is the last one.
+  const starts = sorted.filter((l) => l.eventType === "start");
+  const firstStartAt = starts[starts.length - 1]?.eventDate;
 
   return (
     <>
@@ -141,6 +144,7 @@ export function HabitDetailModal({
         habit={habit}
         stats={stats}
         userName={userName}
+        firstStartAt={firstStartAt}
         onConfirm={(date) => {
           setRelapseOpen(false);
           onRelapse(date);

@@ -425,7 +425,9 @@
     "emptyBuild": "Aucune progression enregistrée pour l'instant.",
     "start": "Démarrage",
     "relapse": "Rechute",
-    "relapseRestart": "Rechute, nouveau départ"
+    "relapseRestart": "Rechute, nouveau départ",
+    "dateAtTime": "{{date}} à {{time}}",
+    "timeFormat": "HH'h'mm"
   },
   "export": {
     "saveSuccess": "Fichier enregistré dans Documents",
