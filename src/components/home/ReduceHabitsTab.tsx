@@ -20,9 +20,12 @@ import {
   rescheduleAllMilestoneNotifications,
 } from "@/utils/milestoneNotifications";
 import { logError } from "@/utils/logger";
+import { maybeRequestReview } from "@/services/reviewPromptService";
 import type { Habit, HabitStats } from "@/types";
 
 import { SORT_PATH, CHECK_PATH } from "@/utils/svgPaths";
+
+const REVIEW_PROMPT_DELAY_MS = 2000;
 
 export function ReduceHabitsTab() {
   const { t } = useTranslation();
@@ -80,6 +83,19 @@ export function ReduceHabitsTab() {
         logError("ReduceHabitsTab.getStatsBatch", e);
       });
   }, [habits, getStatsBatch, streakClock]);
+
+  // Offers a Play Store rating right after a newly unlocked milestone shows up (see
+  // utils/reviewPrompt.ts). Delayed so the user sees the new badge first; a newer stats map
+  // replaces a pending check.
+  useEffect(() => {
+    if (!statsMap) return;
+    const timer = setTimeout(() => {
+      void maybeRequestReview(statsMap);
+    }, REVIEW_PROMPT_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [statsMap]);
 
   // Opens the detail modal for a habit targeted by a notification tap. Reactive (subscribed to
   // the queue) rather than a one-shot lazy initializer, since ReduceHabitsTab may already be

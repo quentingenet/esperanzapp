@@ -4,6 +4,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fr } from "date-fns/locale/fr";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import { InAppReview } from "@capacitor-community/in-app-review";
 import { ReduceHabitsTab } from "./ReduceHabitsTab";
 import { useToastStore } from "@/store/toastStore";
 import { toEventTimestamp } from "@/utils/dates";
@@ -193,5 +196,40 @@ describe("ReduceHabitsTab", () => {
     await waitFor(() => {
       expect(mocks.getStatsBatch.mock.calls.length).toBe(calls + 1);
     });
+  });
+
+  it("offers a Play Store rating shortly after a newly unlocked milestone appears", async () => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    vi.mocked(App.addListener).mockResolvedValue({
+      remove: vi.fn().mockResolvedValue(undefined),
+    });
+    vi.mocked(InAppReview.requestReview).mockClear();
+    localStorage.setItem(
+      "review_prompt_state",
+      JSON.stringify({
+        firstSeenAt: new Date(2025, 5, 1).toISOString(),
+        seenThresholds: { "1": 3 },
+        promptCount: 0,
+        lastPromptVersion: null,
+      }),
+    );
+    mocks.getStatsBatch.mockResolvedValue({ "1": statsFrom("2025-06-18", 7) });
+    try {
+      render(<ReduceHabitsTab />);
+      await screen.findByText("Tabac");
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(InAppReview.requestReview).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(2_000);
+      });
+      await waitFor(() => {
+        expect(InAppReview.requestReview).toHaveBeenCalledOnce();
+      });
+    } finally {
+      vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+      localStorage.removeItem("review_prompt_state");
+    }
   });
 });

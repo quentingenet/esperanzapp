@@ -102,7 +102,12 @@ vi.mock("@capacitor/app", () => ({
   App: {
     addListener: vi.fn().mockResolvedValue({ remove: vi.fn() }),
     exitApp: vi.fn().mockResolvedValue(undefined),
+    getInfo: vi.fn().mockResolvedValue({ version: "0.0.0-test" }),
   },
+}));
+
+vi.mock("@capacitor-community/in-app-review", () => ({
+  InAppReview: { requestReview: vi.fn().mockResolvedValue(undefined) },
 }));
 
 vi.mock("@/plugins/ExactAlarm", () => ({
