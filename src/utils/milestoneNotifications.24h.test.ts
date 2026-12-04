@@ -103,4 +103,43 @@ describe("scheduleMilestoneNotifications with a timestamped start", () => {
     expected.setMinutes(slot(0));
     expect(at(0)).toEqual(expected);
   });
+
+  it("quiet hours start exactly at 22:00 (21:59 is announced on the spot)", async () => {
+    const i = idx(7);
+    vi.setSystemTime(new Date(2025, 0, 15, 21, 59));
+    await scheduleMilestoneNotifications("1", toEventTimestamp(new Date(2025, 0, 15, 21, 59)));
+    expect(at(i)).toEqual(new Date(2025, 0, 22, 21, 59));
+
+    vi.mocked(LocalNotifications.schedule).mockClear();
+    vi.setSystemTime(new Date(2025, 0, 15, 22, 0));
+    await scheduleMilestoneNotifications("1", toEventTimestamp(new Date(2025, 0, 15, 22, 0)));
+    const nextMorning = new Date(2025, 0, 23);
+    nextMorning.setMinutes(slot(i));
+    expect(at(i)).toEqual(nextMorning);
+  });
+
+  it("rescheduleAll picks the later of two starts on the same day (legacy midnight vs 14:00)", async () => {
+    vi.setSystemTime(new Date(2025, 0, 15, 14, 5));
+    const habit: Habit = {
+      id: "1",
+      label: "A",
+      icon: "x",
+      color: "#000000",
+      bgColor: "#ffffff",
+      startDate: "2025-01-15",
+      createdAt: "2025-01-15T00:00:00.000Z",
+    };
+    const r = toEventTimestamp(new Date(2025, 0, 15, 14, 0));
+    vi.mocked(getAllHabits).mockResolvedValue([habit]);
+    // the timestamped start comes first in DB order: selection must not depend on it
+    vi.mocked(getAllHabitLogs).mockResolvedValue([
+      { id: "3", habitId: "1", eventType: "start", eventDate: r },
+      { id: "2", habitId: "1", eventType: "relapse", eventDate: r },
+      { id: "1", habitId: "1", eventType: "start", eventDate: "2025-01-15" },
+    ]);
+    vi.mocked(LocalNotifications.getPending).mockResolvedValue({ notifications: [] });
+    await rescheduleAllMilestoneNotifications();
+    // 1-day grade: reached Jan 16 14:00 (after its 10:00 slot) -> fires at 14:00, not at 10:00
+    expect(at(0)).toEqual(new Date(2025, 0, 16, 14, 0));
+  });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -230,6 +230,36 @@ describe("RelapseDialog", () => {
       expect(confirm()).toBeDisabled();
       await user.click(screen.getByRole("gridcell", { name: "21" }));
       expect(confirm()).toBeEnabled();
+    });
+
+    it("on a legacy first day, 00:00 (the start itself) is refused but 00:01 is allowed", async () => {
+      const user = setup();
+      renderWith(vi.fn(), { habit: { ...habit, startDate: "2025-06-20" } });
+      await user.click(screen.getByRole("gridcell", { name: "20" }));
+      // 12h test format: 2 PM -> 12 PM, then PM -> AM = 00:00, the legacy start instant
+      await shiftHours(user, "{ArrowDown}", 2);
+      await user.click(screen.getByRole("spinbutton", { name: "Meridiem" }));
+      await user.keyboard("{ArrowDown}");
+      expect(confirm()).toBeDisabled();
+      await user.click(screen.getByRole("spinbutton", { name: "Minutes" }));
+      await user.keyboard("{ArrowUp}");
+      expect(confirm()).toBeEnabled();
+    });
+
+    it("picking the current minute is accepted even if the dialog clock has not refreshed", async () => {
+      vi.setSystemTime(new Date(2025, 5, 25, 14, 0, 50));
+      const onConfirm = vi.fn();
+      const user = setup();
+      renderWith(onConfirm);
+      // 12s later it is 14:01:02, before the dialog's 15s refresh
+      act(() => {
+        vi.advanceTimersByTime(12_000);
+      });
+      await user.click(screen.getByRole("spinbutton", { name: "Minutes" }));
+      await user.keyboard("{ArrowUp}"); // 14:01, the current minute
+      expect(confirm()).toBeEnabled();
+      await user.click(confirm());
+      expect(sentInstant(onConfirm)).toBe(new Date(2025, 5, 25, 14, 1).getTime());
     });
   });
 });

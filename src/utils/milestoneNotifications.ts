@@ -15,11 +15,17 @@ import { toNotificationExtra } from "./notificationDeepLink";
 import { compareEventDates, toInstant } from "./dates";
 import type { HabitLog } from "@/types";
 
-// Slot cap must satisfy slot * GRADES.length + (GRADES.length - 1) < 1_000_000 so the
-// highest possible id never reaches the next domain (NOTIF_DOMAIN_OFFSET.positiveHabits).
-// With GRADES.length === 23, 43_478 would overflow by 16 (2_000_000 + 43_478*23 + 22 =
-// 3_000_016); 43_477 is the largest safe value (max id = 2_999_993).
-const MAX_MILESTONE_SLOT = 43_477;
+// Each habit owns a fixed block of MILESTONE_ID_STRIDE ids (one per grade index), so adding
+// grades never reshuffles the id scheme again as long as GRADES.length <= the stride.
+// History: up to v1.3.1 the stride was GRADES.length (23) with a 43_477 slot cap; ids scheduled
+// with that scheme are purged as orphans by rescheduleAllMilestoneNotifications() at startup.
+// Slot cap must satisfy slot * STRIDE + (STRIDE - 1) < 1_000_000 so the highest possible id never
+// reaches the next domain (NOTIF_DOMAIN_OFFSET.positiveHabits): 31_249 * 32 + 31 = 999_999.
+export const MILESTONE_ID_STRIDE = 32;
+const MAX_MILESTONE_SLOT = 31_249;
+if (GRADES.length > MILESTONE_ID_STRIDE) {
+  throw new Error("GRADES.length exceeds MILESTONE_ID_STRIDE: notification ids would overlap");
+}
 
 // The stableHash31 fallback below is currently unreachable: Habit.id is always a positive-
 // integer string, whether created locally (AUTOINCREMENT) or imported (isPosIntStr in
@@ -34,7 +40,7 @@ export function getMilestoneNotificationId(habitId: string, gradeIndex: number):
     String(numericId) === habitId
       ? numericId
       : stableHash31(habitId) % MAX_MILESTONE_SLOT;
-  return NOTIF_DOMAIN_OFFSET.milestones + slot * GRADES.length + gradeIndex;
+  return NOTIF_DOMAIN_OFFSET.milestones + slot * MILESTONE_ID_STRIDE + gradeIndex;
 }
 
 export async function cancelMilestoneNotifications(habitId: string): Promise<void> {

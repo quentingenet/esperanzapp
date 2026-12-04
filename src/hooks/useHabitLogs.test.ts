@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useHabitLogs } from "./useHabitLogs";
-import { getHabitLogsByHabitId, getAllHabitLogs, recordHabitRelapse } from "@/db";
+import {
+  deleteHabitRelapse,
+  getHabitLogsByHabitId,
+  getAllHabitLogs,
+  recordHabitRelapse,
+} from "@/db";
 import { toEventTimestamp } from "@/utils/dates";
 import type { HabitLog, HabitStats } from "@/types";
 
 vi.mock("@/db", () => ({
+  deleteHabitRelapse: vi.fn().mockResolvedValue(undefined),
   getHabitLogsByHabitId: vi.fn(),
   getAllHabitLogs: vi.fn().mockResolvedValue([]),
   recordHabitRelapse: vi.fn(),
@@ -31,7 +37,7 @@ describe("useHabitLogs", () => {
     vi.setSystemTime(new Date("2024-01-15T12:00:00.000Z"));
     vi.mocked(getAllHabitLogs).mockResolvedValue([]);
     vi.mocked(getAllHabitLogs).mockResolvedValue([]);
-    vi.mocked(recordHabitRelapse).mockResolvedValue(undefined);
+    vi.mocked(recordHabitRelapse).mockResolvedValue("7");
   });
 
   afterEach(() => {
@@ -54,6 +60,17 @@ describe("useHabitLogs", () => {
       await result.current.recordRelapse("1", "2024-01-15");
     });
     expect(recordHabitRelapse).toHaveBeenCalledWith("1", "2024-01-15");
+  });
+
+  it("recordRelapse resolves to the relapse id and deleteRelapse delegates to the DB", async () => {
+    const { result } = renderHook(() => useHabitLogs());
+    let id: string | null = null;
+    await act(async () => {
+      id = await result.current.recordRelapse("1", "2024-01-15");
+      await result.current.deleteRelapse("1", "7");
+    });
+    expect(id).toBe("7");
+    expect(deleteHabitRelapse).toHaveBeenCalledWith("1", "7");
   });
 
   describe("computeStats (via getStatsBatch)", () => {
@@ -324,6 +341,29 @@ describe("useHabitLogs", () => {
         startLog("2024-01-05"),
       ]);
       expect(stats).toMatchObject({ currentStreak: 2, longestStreak: 5, totalRelapses: 1 });
+    });
+
+    it("orders by instant when the string order differs (events recorded in other time zones)", async () => {
+      // tests run in Europe/Paris (vite.config.ts)
+      // 2024-01-10 22:30Z: lexically AFTER b, but earlier in time
+      const a = "2024-01-10T23:30:00+01:00";
+      // 2024-01-11 04:00Z = 05:00 in Paris: the most recent relapse
+      const b = "2024-01-10T23:00:00-05:00";
+      const stats = await statsAt(new Date(2024, 0, 12, 12), [
+        startLog("2024-01-01"),
+        relapseLog(a),
+        { ...startLog(a), id: "s2" },
+        { ...relapseLog(b), id: "r3" },
+        { ...startLog(b), id: "s3" },
+      ]);
+      expect(stats).toMatchObject({
+        currentStreak: 1,
+        longestStreak: 9,
+        totalRelapses: 2,
+        currentStreakStart: b,
+        // the device's calendar day of that instant, not the date written in the string
+        lastRelapseDate: "2024-01-11",
+      });
     });
   });
 });

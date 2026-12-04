@@ -10,6 +10,9 @@ import type { HabitStats } from "@/types";
 const MAX_DELAY_MS = 24 * 60 * 60 * 1000;
 // Fire slightly after the boundary so the recomputed streak has already ticked over.
 const SAFETY_MS = 1000;
+// If the boundary is already behind us (stats reload failed, or the repeated hour of the
+// DST fall-back), retry slowly instead of reloading every second.
+const RETRY_PAST_BOUNDARY_MS = 60_000;
 
 // Next instant at which any running streak gains a day (24h after its start, wall-clock).
 export function nextStreakBoundary(
@@ -34,7 +37,9 @@ export function useStreakClock(statsMap: Partial<Record<string, HabitStats>> | n
 
   useEffect(() => {
     if (next === null) return;
-    const delay = Math.min(Math.max(next - Date.now(), 0) + SAFETY_MS, MAX_DELAY_MS);
+    const remaining = next - Date.now();
+    const delay =
+      remaining > 0 ? Math.min(remaining + SAFETY_MS, MAX_DELAY_MS) : RETRY_PAST_BOUNDARY_MS;
     const timer = setTimeout(() => {
       setTick((n) => n + 1);
     }, delay);

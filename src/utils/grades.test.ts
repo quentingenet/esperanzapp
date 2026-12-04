@@ -3,8 +3,8 @@ import { GRADES, getGrade, getNextGrade, getProgressToNext } from "./grades";
 import { POSITIVE_GRADES } from "./positiveGrades";
 
 describe("GRADES", () => {
-  it("contains 23 entries", () => {
-    expect(GRADES).toHaveLength(23);
+  it("contains 27 entries", () => {
+    expect(GRADES).toHaveLength(27);
   });
 
   it("is sorted by days ascending", () => {
@@ -13,9 +13,9 @@ describe("GRADES", () => {
     }
   });
 
-  it("starts at day 1 and ends at day 7300", () => {
+  it("starts at day 1 and ends at day 14600 (40 years)", () => {
     expect(GRADES[0].threshold).toBe(1);
-    expect(GRADES[GRADES.length - 1]!.threshold).toBe(7300);
+    expect(GRADES[GRADES.length - 1]!.threshold).toBe(14600);
   });
 
   it("every entry has all required fields", () => {
@@ -40,6 +40,15 @@ describe("GRADES", () => {
     expect(days).toContain(1825);
     expect(days).toContain(3650);
     expect(days).toContain(7300);
+    // added after v1.3.1: 3, 4, 15 and 40 years (n x 365 days)
+    expect(days).toContain(1095);
+    expect(days).toContain(1460);
+    expect(days).toContain(5475);
+    expect(days).toContain(14600);
+  });
+
+  it("uses a distinct emoji for every grade", () => {
+    expect(new Set(GRADES.map((g) => g.emoji)).size).toBe(GRADES.length);
   });
 });
 
@@ -97,9 +106,17 @@ describe("getGrade", () => {
     expect(getGrade(3650).threshold).toBe(3650);
   });
 
-  it("returns twentyYears at day 7300 and beyond", () => {
+  it("returns twentyYears from day 7300 until 40 years", () => {
     expect(getGrade(7300).threshold).toBe(7300);
-    expect(getGrade(9999)).toBe(GRADES[GRADES.length - 1]);
+    expect(getGrade(14599).threshold).toBe(7300);
+  });
+
+  it("returns the new 3, 4, 15 and 40 years grades at their thresholds", () => {
+    expect(getGrade(1095).labelKey).toBe("grades.threeYears.label");
+    expect(getGrade(1460).labelKey).toBe("grades.fourYears.label");
+    expect(getGrade(5475).labelKey).toBe("grades.fifteenYears.label");
+    expect(getGrade(14600).labelKey).toBe("grades.fortyYears.label");
+    expect(getGrade(99999)).toBe(GRADES[GRADES.length - 1]);
   });
 });
 
@@ -123,15 +140,20 @@ describe("getNextGrade", () => {
     expect(result?.daysLeft).toBe(3);
   });
 
-  it("returns fiveYears as next when at millennium (day 1000)", () => {
+  it("returns threeYears as next when at millennium (day 1000)", () => {
     const result = getNextGrade(1000);
-    expect(result?.grade.threshold).toBe(1825);
-    expect(result?.daysLeft).toBe(825);
+    expect(result?.grade.threshold).toBe(1095);
+    expect(result?.daysLeft).toBe(95);
   });
 
-  it("returns null only at or beyond twentyYears (7300+)", () => {
-    expect(getNextGrade(7300)).toBeNull();
-    expect(getNextGrade(9999)).toBeNull();
+  it("returns fortyYears as next after twentyYears", () => {
+    expect(getNextGrade(7300)?.grade.threshold).toBe(14600);
+  });
+
+  it("returns null only at or beyond fortyYears (14600+)", () => {
+    expect(getNextGrade(14599)).not.toBeNull();
+    expect(getNextGrade(14600)).toBeNull();
+    expect(getNextGrade(99999)).toBeNull();
   });
 });
 
@@ -154,19 +176,20 @@ describe("getProgressToNext", () => {
     }
   });
 
-  it("returns 100 only at or beyond twentyYears (7300+)", () => {
-    expect(getProgressToNext(7300)).toBe(100);
-    expect(getProgressToNext(9999)).toBe(100);
+  it("returns 100 only at or beyond fortyYears (14600+)", () => {
+    expect(getProgressToNext(14599)).toBeLessThan(100);
+    expect(getProgressToNext(14600)).toBe(100);
+    expect(getProgressToNext(99999)).toBe(100);
   });
 
-  it("returns < 100 at millennium (day 1000) since fiveYears comes next", () => {
+  it("returns < 100 at millennium (day 1000) since threeYears comes next", () => {
     expect(getProgressToNext(1000)).toBeLessThan(100);
   });
 
   it("never returns value outside 0-100", () => {
     const testDays = [
-      0, 1, 2, 5, 13, 29, 59, 89, 179, 364, 729, 999, 1000, 1824, 1825, 3649, 3650, 7299, 7300,
-      9999,
+      0, 1, 2, 5, 13, 29, 59, 89, 179, 364, 729, 999, 1000, 1094, 1095, 1459, 1460, 1824, 1825,
+      3649, 3650, 5474, 5475, 7299, 7300, 14599, 14600, 99999,
     ];
     for (const days of testDays) {
       const p = getProgressToNext(days);

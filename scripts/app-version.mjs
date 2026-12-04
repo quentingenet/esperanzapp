@@ -68,6 +68,13 @@ function set(next) {
     console.error(`The app is already at ${next} (use npm run version:bump to re-upload it)`);
     process.exit(1);
   }
+  const parts = (v) => v.split(".").map(Number);
+  const [a, b] = [parts(next), parts(versionName)];
+  const lower = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  if (lower < 0) {
+    console.error(`${next} is lower than the current ${versionName}`);
+    process.exit(1);
+  }
   writeFileSync(
     GRADLE,
     gradle

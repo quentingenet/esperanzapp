@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Millennium"
     },
+    "threeYears": {
+      "label": "Three years"
+    },
+    "fourYears": {
+      "label": "Four years"
+    },
     "fiveYears": {
       "label": "Five years"
     },
     "tenYears": {
       "label": "Ten years"
     },
+    "fifteenYears": {
+      "label": "Fifteen years"
+    },
     "twentyYears": {
       "label": "Twenty years"
+    },
+    "fortyYears": {
+      "label": "Unrivaled grand master, set free"
     },
     "messages": {
       "firstStep": "Day one. The longest one. You made it.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 days. At this point, it's just who you are.",
       "twoYears": "Two years. A life before, a life after.",
       "millennium": "A thousand days. Just like that.",
+      "threeYears": "Three years. Your old self wouldn't recognize you.",
+      "fourYears": "Four years. The time between two Olympic Games. Gold medal.",
       "fiveYears": "Five years. Not a choice anymore. A way of life.",
       "tenYears": "Ten years. You made a decision, and you kept it.",
-      "twentyYears": "Twenty years. Some still don't believe it's possible."
+      "fifteenYears": "Fifteen years. The path is behind you, and the view is magnificent.",
+      "twentyYears": "Twenty years. Some still don't believe it's possible.",
+      "fortyYears": "40 years. At this point, it's not a habit anymore, it's a legend."
     },
     "nextMilestone_one": "Next milestone: {{label}} in {{count}} day",
     "nextMilestone_other": "Next milestone: {{label}} in {{count}} days"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, what matters is trying. Start again when you're ready."
     },
     "dateLabel": "Relapse date",
-    "timeLabel": "Relapse time"
+    "timeLabel": "Relapse time",
+    "recorded": "Relapse recorded",
+    "undo": "Undo",
+    "undone": "Relapse undone, your counter is restored"
   },
   "treatments": {
     "title": "My treatments",
@@ -427,7 +446,11 @@
     "relapse": "Relapse",
     "relapseRestart": "Relapse, new start",
     "dateAtTime": "{{date}} at {{time}}",
-    "timeFormat": "h:mm a"
+    "timeFormat": "h:mm a",
+    "deleteRelapse": "Delete this relapse",
+    "deleteRelapseConfirmTitle": "Delete this relapse?",
+    "deleteRelapseConfirmBody": "Your counter will be recalculated.",
+    "relapseDeleted": "Relapse deleted"
   },
   "export": {
     "saveSuccess": "File saved to Documents",

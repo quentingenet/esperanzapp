@@ -1,9 +1,19 @@
 import { useCallback } from "react";
-import { getHabitLogsByHabitId, getAllHabitLogs, recordHabitRelapse } from "@/db";
-import { compareEventDates, elapsedDays } from "@/utils";
+import {
+  deleteHabitRelapse,
+  getHabitLogsByHabitId,
+  getAllHabitLogs,
+  recordHabitRelapse,
+} from "@/db";
+import { format } from "date-fns";
+import { compareEventDates, elapsedDays, toInstant } from "@/utils";
 import type { HabitLog, HabitStats } from "@/types";
 
 const EVENT_ORDER: Record<string, number> = { relapse: 0, start: 1 };
+
+// Local calendar date of an event in the device's current time zone (same as the history
+// display). For legacy date-only values this is the stored date itself.
+const localDate = (eventDate: string): string => format(toInstant(eventDate), "yyyy-MM-dd");
 
 // A "day" of streak = 24h elapsed since the streak started (same wall-clock time, DST-aware).
 // Legacy date-only logs are anchored at local midnight, which makes this identical to the
@@ -26,12 +36,12 @@ function computeStats(logs: HabitLog[], now: Date = new Date()): HabitStats {
 
   for (const log of sorted) {
     if (log.eventType === "start") {
-      if (!startDate) startDate = log.eventDate.slice(0, 10);
+      if (!startDate) startDate = localDate(log.eventDate);
       if (!streakStart) streakStart = log.eventDate;
     } else {
       if (!startDate) continue;
       totalRelapses++;
-      lastRelapseDate = log.eventDate.slice(0, 10);
+      lastRelapseDate = localDate(log.eventDate);
       if (streakStart) {
         const days = elapsedDays(streakStart, log.eventDate);
         streaks.push(days);
@@ -84,11 +94,18 @@ export function useHabitLogs() {
     [],
   );
 
+  // Resolves to the relapse log id (to undo it), or null when there is no database.
   const recordRelapse = useCallback(
-    async (habitId: string, eventDate: string): Promise<void> =>
+    async (habitId: string, eventDate: string): Promise<string | null> =>
       recordHabitRelapse(habitId, eventDate),
     [],
   );
 
-  return { recordRelapse, getLogsByHabit, getStatsBatch };
+  const deleteRelapse = useCallback(
+    async (habitId: string, relapseId: string): Promise<void> =>
+      deleteHabitRelapse(habitId, relapseId),
+    [],
+  );
+
+  return { recordRelapse, deleteRelapse, getLogsByHabit, getStatsBatch };
 }

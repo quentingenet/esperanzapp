@@ -8,9 +8,17 @@ import {
   payloadToCSV,
   parseCSVPayload,
   serializeExportPayload,
+  decryptPayload,
 } from "@/utils/exportSerialization";
 import * as v120 from "./fixtures/exportSerialization.v1_2_0";
-import { exportToJSON, importFromJSON, importFromCSV } from "@/services/exportService";
+import {
+  exportToCSV,
+  exportToJSON,
+  importFromJSON,
+  importFromCSV,
+  saveCSVToFolder,
+  saveJSONToFolder,
+} from "@/services/exportService";
 import { getAllHabits, getAllHabitLogs } from "@/db";
 import { toEventTimestamp } from "@/utils/dates";
 import type { Habit, HabitLog } from "@/types";
@@ -159,6 +167,33 @@ describe("export/import services", () => {
     const data = (vi.mocked(Filesystem.writeFile).mock.calls[0]![0] as { data: string }).data;
     expect(data).toContain(`"eventAt": "${relapseAt}"`);
     expect(data).toContain(`"eventDate": "2024-01-15"`);
+  });
+
+  it.each([
+    ["exportToJSON", exportToJSON, "json"],
+    ["exportToCSV", exportToCSV, "csv"],
+    ["saveJSONToFolder", saveJSONToFolder, "json"],
+    ["saveCSVToFolder", saveCSVToFolder, "csv"],
+  ] as const)("%s carries the relapse time, plain and encrypted", async (_n, run, format) => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    const { Filesystem } = await import("@capacitor/filesystem");
+    for (const password of [undefined, "secret-pass"]) {
+      vi.mocked(Filesystem.writeFile).mockClear();
+      vi.mocked(getAllHabits).mockResolvedValueOnce([habit]);
+      vi.mocked(getAllHabitLogs).mockResolvedValueOnce(logs);
+      await run(password);
+      const written = (vi.mocked(Filesystem.writeFile).mock.calls[0]![0] as { data: string }).data;
+      const content = password ? (await decryptPayload(written, password)).content : written;
+      if (format === "json") {
+        expect(parseExportPayload(content).habitLogs).toContainEqual(
+          expect.objectContaining({ id: "2", eventDate: relapseAt }),
+        );
+      } else {
+        expect(parseCSVPayload(content).habitLogs).toContainEqual(
+          expect.objectContaining({ id: "2", eventDate: relapseAt }),
+        );
+      }
+    }
   });
 
   it.each([

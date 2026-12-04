@@ -37,7 +37,7 @@ export function ReduceHabitsTab() {
     reorderHabits,
     saveHabitsOrder,
   } = useHabits();
-  const { getStatsBatch, recordRelapse } = useHabitLogs();
+  const { getStatsBatch, recordRelapse, deleteRelapse } = useHabitLogs();
   const { getPermissionStatus, requestPermission, getExactAlarmStatus, openExactAlarmSettings } =
     useNotifications();
   const userName = useOnboardingStore((s) => s.userName);
@@ -103,25 +103,55 @@ export function ReduceHabitsTab() {
     });
   }, [habitsLoading, statsMap, habits, pendingDeepLinkQueue]);
 
-  const handleRelapse = (habit: Habit, date: string) => {
-    void recordRelapse(habit.id, date)
-      .then(() => {
-        void getStatsBatch([habit.id])
-          .then((freshStats) => {
-            const streakStart = freshStats[habit.id]?.currentStreakStart ?? null;
-            void cancelMilestoneNotifications(habit.id)
-              .then(() => {
-                if (streakStart) void scheduleMilestoneNotifications(habit.id, streakStart);
-              })
-              .catch((e: unknown) => {
-                logError("ReduceHabitsTab.handleRelapse.notifications", e);
-              });
+  // After a relapse was recorded, undone or deleted: reschedule the habit's milestones from its
+  // new streak start, keep an open detail modal in sync, and reload the cards.
+  const refreshAfterRelapseChange = (habitId: string) => {
+    void getStatsBatch([habitId])
+      .then((freshStats) => {
+        const fresh = freshStats[habitId];
+        if (fresh) {
+          setDetailHabit((d) => (d?.habit.id === habitId ? { ...d, stats: fresh } : d));
+        }
+        const streakStart = fresh?.currentStreakStart ?? null;
+        void cancelMilestoneNotifications(habitId)
+          .then(() => {
+            if (streakStart) void scheduleMilestoneNotifications(habitId, streakStart);
           })
           .catch((e: unknown) => {
-            logError("ReduceHabitsTab.handleRelapse.getStats", e);
+            logError("ReduceHabitsTab.refreshAfterRelapseChange.notifications", e);
           });
-        void loadHabits();
+      })
+      .catch((e: unknown) => {
+        logError("ReduceHabitsTab.refreshAfterRelapseChange.getStats", e);
+      });
+    void loadHabits();
+  };
+
+  const undoRelapse = (habitId: string, relapseId: string) => {
+    void deleteRelapse(habitId, relapseId)
+      .then(() => {
+        toast.success(t("relapse.undone"));
+        refreshAfterRelapseChange(habitId);
+      })
+      .catch((e: unknown) => {
+        logError("ReduceHabitsTab.undoRelapse", e);
+        toast.error(t("common.error"));
+      });
+  };
+
+  const handleRelapse = (habit: Habit, date: string) => {
+    void recordRelapse(habit.id, date)
+      .then((relapseId) => {
+        refreshAfterRelapseChange(habit.id);
         setDetailHabit(null);
+        if (relapseId) {
+          toast.withAction(t("relapse.recorded"), {
+            label: t("relapse.undo"),
+            onAction: () => {
+              undoRelapse(habit.id, relapseId);
+            },
+          });
+        }
       })
       .catch((e: unknown) => {
         logError("ReduceHabitsTab.handleRelapse", e);
@@ -348,6 +378,9 @@ export function ReduceHabitsTab() {
           }}
           onRelapse={(date) => {
             handleRelapse(detailHabit.habit, date);
+          }}
+          onRelapseDeleted={() => {
+            refreshAfterRelapseChange(detailHabit.habit.id);
           }}
         />
       )}

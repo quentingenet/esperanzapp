@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Millennium"
     },
+    "threeYears": {
+      "label": "Drei Jahre"
+    },
+    "fourYears": {
+      "label": "Vier Jahre"
+    },
     "fiveYears": {
       "label": "Fünf Jahre"
     },
     "tenYears": {
       "label": "Zehn Jahre"
     },
+    "fifteenYears": {
+      "label": "Fünfzehn Jahre"
+    },
     "twentyYears": {
       "label": "Zwanzig Jahre"
+    },
+    "fortyYears": {
+      "label": "Unübertroffener, befreiter Großmeister"
     },
     "messages": {
       "firstStep": "Der erste Tag ist der schwerste. Du hast ihn geschafft.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 Tage. Das bist einfach du.",
       "twoYears": "Zwei Jahre. Ein Leben davor, ein Leben danach.",
       "millennium": "Tausend Tage. Einfach so.",
+      "threeYears": "Drei Jahre. Dein früheres Ich würde dich nicht wiedererkennen.",
+      "fourYears": "Vier Jahre. Die Zeit zwischen zwei Olympischen Spielen. Goldmedaille.",
       "fiveYears": "Fünf Jahre. Keine Entscheidung mehr. Eine Lebensweise.",
       "tenYears": "Zehn Jahre. Du hast eine Entscheidung getroffen und gehalten.",
-      "twentyYears": "Zwanzig Jahre. Manche glauben immer noch nicht, dass es möglich ist."
+      "fifteenYears": "Fünfzehn Jahre. Der Weg liegt hinter dir, die Aussicht ist großartig.",
+      "twentyYears": "Zwanzig Jahre. Manche glauben immer noch nicht, dass es möglich ist.",
+      "fortyYears": "40 Jahre. An diesem Punkt ist es keine Gewohnheit mehr, es ist eine Legende."
     },
     "nextMilestone_one": "Nächstes Ziel: {{label}} in {{count}} Tag",
     "nextMilestone_other": "Nächstes Ziel: {{label}} in {{count}} Tagen"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, wichtig ist, es zu versuchen. Fang neu an, wenn du bereit bist."
     },
     "dateLabel": "Datum des Rückfalls",
-    "timeLabel": "Uhrzeit des Rückfalls"
+    "timeLabel": "Uhrzeit des Rückfalls",
+    "recorded": "Rückfall erfasst",
+    "undo": "Rückgängig",
+    "undone": "Rückfall rückgängig gemacht, dein Zähler ist wiederhergestellt"
   },
   "treatments": {
     "title": "Meine Behandlungen",
@@ -427,7 +446,11 @@
     "relapse": "Rückfall",
     "relapseRestart": "Rückfall, Neustart",
     "dateAtTime": "{{date}} um {{time}}",
-    "timeFormat": "HH:mm"
+    "timeFormat": "HH:mm",
+    "deleteRelapse": "Diesen Rückfall löschen",
+    "deleteRelapseConfirmTitle": "Diesen Rückfall löschen?",
+    "deleteRelapseConfirmBody": "Dein Zähler wird neu berechnet.",
+    "relapseDeleted": "Rückfall gelöscht"
   },
   "export": {
     "saveSuccess": "Datei in Dokumente gespeichert",

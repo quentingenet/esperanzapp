@@ -1,5 +1,7 @@
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import SvgIcon from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
@@ -11,9 +13,13 @@ const EVENT_COLORS = { start: COLORS.streakBlue, relapse: COLORS.relapseOrange }
 
 interface HabitHistoryTabProps {
   logs: HistoryEntry[];
+  // When set, each relapse recorded with its restart gets a delete button.
+  onDeleteRelapse?: (entry: HistoryEntry) => void;
 }
 
-export function HabitHistoryTab({ logs }: HabitHistoryTabProps) {
+const TRASH_PATH = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
+
+export function HabitHistoryTab({ logs, onDeleteRelapse }: HabitHistoryTabProps) {
   const { t } = useTranslation();
   const dateLocale = useDateLocale();
 
@@ -41,7 +47,7 @@ export function HabitHistoryTab({ logs }: HabitHistoryTabProps) {
                 <Box sx={{ width: 2, bgcolor: "divider", flex: 1, mt: 0.5, minHeight: 14 }} />
               )}
             </Box>
-            <Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="caption" color="text.secondary">
                 {formatEventDate(log.eventDate, dateLocale, t)}
               </Typography>
@@ -49,6 +55,20 @@ export function HabitHistoryTab({ logs }: HabitHistoryTabProps) {
                 {t(log.displayKey ?? `history.${log.eventType}`)}
               </Typography>
             </Box>
+            {onDeleteRelapse && log.eventType === "relapse" && log.displayKey && (
+              <IconButton
+                size="small"
+                aria-label={t("history.deleteRelapse")}
+                onClick={() => {
+                  onDeleteRelapse(log);
+                }}
+                sx={{ alignSelf: "center", color: "text.secondary" }}
+              >
+                <SvgIcon fontSize="small">
+                  <path d={TRASH_PATH} />
+                </SvgIcon>
+              </IconButton>
+            )}
           </Box>
           {idx < logs.length - 1 && <Divider sx={{ ml: 4.5 }} />}
         </Box>

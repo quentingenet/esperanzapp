@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Millénaire"
     },
+    "threeYears": {
+      "label": "Trois ans"
+    },
+    "fourYears": {
+      "label": "Quatre ans"
+    },
     "fiveYears": {
       "label": "Cinq ans"
     },
     "tenYears": {
       "label": "Dix ans"
     },
+    "fifteenYears": {
+      "label": "Quinze ans"
+    },
     "twentyYears": {
       "label": "Vingt ans"
+    },
+    "fortyYears": {
+      "label": "Grand maître inégalé et libéré"
     },
     "messages": {
       "firstStep": "Le premier jour est le plus long. Tu l'as passé.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 jours. À ce stade, c'est juste qui tu es.",
       "twoYears": "Deux ans. Une vie avant, une vie après.",
       "millennium": "Mille jours. Quand même.",
+      "threeYears": "Trois ans. Ton ancien toi ne te reconnaîtrait pas.",
+      "fourYears": "Quatre ans. Le temps entre deux Jeux olympiques. Médaille d'or.",
       "fiveYears": "Cinq ans. Ce n'est plus une décision. C'est une vie.",
       "tenYears": "Dix ans. Tu avais décidé quelque chose, et tu l'as tenu.",
-      "twentyYears": "Vingt ans. Certains ne croient toujours pas que c'est possible."
+      "fifteenYears": "Quinze ans. Le chemin est derrière toi, la vue est magnifique.",
+      "twentyYears": "Vingt ans. Certains ne croient toujours pas que c'est possible.",
+      "fortyYears": "40 ans. À ce stade, ce n'est plus une habitude, c'est une légende."
     },
     "nextMilestone_one": "Prochain jalon : {{label}} dans {{count}} jour",
     "nextMilestone_other": "Prochain jalon : {{label}} dans {{count}} jours"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, l'important c'est d'essayer. Recommence quand tu es prêt."
     },
     "dateLabel": "Date de la rechute",
-    "timeLabel": "Heure de la rechute"
+    "timeLabel": "Heure de la rechute",
+    "recorded": "Rechute enregistrée",
+    "undo": "Annuler",
+    "undone": "Rechute annulée, ton compteur est rétabli"
   },
   "treatments": {
     "title": "Mes traitements",
@@ -427,7 +446,11 @@
     "relapse": "Rechute",
     "relapseRestart": "Rechute, nouveau départ",
     "dateAtTime": "{{date}} à {{time}}",
-    "timeFormat": "HH'h'mm"
+    "timeFormat": "HH'h'mm",
+    "deleteRelapse": "Supprimer cette rechute",
+    "deleteRelapseConfirmTitle": "Supprimer cette rechute ?",
+    "deleteRelapseConfirmBody": "Ton compteur sera recalculé.",
+    "relapseDeleted": "Rechute supprimée"
   },
   "export": {
     "saveSuccess": "Fichier enregistré dans Documents",

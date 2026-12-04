@@ -12,11 +12,13 @@ import { useTranslation } from "react-i18next";
 import { RelapseDialog } from "./RelapseDialog";
 import { HabitMilestoneTab } from "./HabitMilestoneTab";
 import { HabitHistoryTab } from "./HabitHistoryTab";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 const HabitStatsTab = lazy(() =>
   import("./HabitStatsTab").then((m) => ({ default: m.HabitStatsTab })),
 );
 import { useHabitLogs } from "@/hooks";
 import { logError } from "@/utils/logger";
+import { toast } from "@/store/toastStore";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
 import { compareEventDates } from "@/utils/dates";
 import type { Habit, HabitLog, HabitStats } from "@/types";
@@ -31,6 +33,8 @@ interface HabitDetailModalProps {
   userName: string;
   onClose: () => void;
   onRelapse: (date: string) => void;
+  // Called after a relapse was deleted from the history, so the parent refreshes the stats.
+  onRelapseDeleted?: () => void;
 }
 
 export function HabitDetailModal({
@@ -39,18 +43,28 @@ export function HabitDetailModal({
   userName,
   onClose,
   onRelapse,
+  onRelapseDeleted,
 }: HabitDetailModalProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
   const [relapseOpen, setRelapseOpen] = useState(false);
-  const { getLogsByHabit } = useHabitLogs();
+  const { getLogsByHabit, deleteRelapse } = useHabitLogs();
   const [rawLogs, setRawLogs] = useState<HabitLog[]>([]);
+  // The relapse dialog needs the habit's first start (firstStartAt) to validate the chosen
+  // instant: until the logs are loaded it would fall back to habit.startDate at midnight.
+  const [logsLoaded, setLogsLoaded] = useState(false);
+  const [logsVersion, setLogsVersion] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<HistoryEntry | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
+    void logsVersion; // reload after a deletion
     const guard = { cancelled: false };
     void getLogsByHabit(habit.id)
       .then((logs) => {
-        if (!guard.cancelled) setRawLogs(logs);
+        if (guard.cancelled) return;
+        setRawLogs(logs);
+        setLogsLoaded(true);
       })
       .catch((e: unknown) => {
         logError("HabitDetailModal.getLogsByHabit", e);
@@ -58,7 +72,27 @@ export function HabitDetailModal({
     return () => {
       guard.cancelled = true;
     };
-  }, [habit.id, getLogsByHabit]);
+  }, [habit.id, getLogsByHabit, logsVersion]);
+
+  const handleDeleteConfirmed = () => {
+    if (!deleteTarget || isDeleting) return;
+    const target = deleteTarget;
+    setIsDeleting(true);
+    void deleteRelapse(habit.id, target.id)
+      .then(() => {
+        toast.success(t("history.relapseDeleted"));
+        setLogsVersion((v) => v + 1);
+        onRelapseDeleted?.();
+      })
+      .catch((e: unknown) => {
+        logError("HabitDetailModal.deleteRelapse", e);
+        toast.error(t("common.error"));
+      })
+      .finally(() => {
+        setIsDeleting(false);
+        setDeleteTarget(null);
+      });
+  };
 
   const sorted = [...rawLogs].sort((a, b) => compareEventDates(b.eventDate, a.eventDate));
   const mergedLogs: HistoryEntry[] = mergeRelapseRestart(sorted);
@@ -106,6 +140,7 @@ export function HabitDetailModal({
             color="error"
             size="small"
             fullWidth
+            disabled={!logsLoaded}
             onClick={() => {
               setRelapseOpen(true);
             }}
@@ -130,7 +165,7 @@ export function HabitDetailModal({
 
         <DialogContent sx={{ px: 2, py: 1.5, flex: 1, overflowY: "auto" }}>
           {tab === 0 && <HabitMilestoneTab stats={stats} userName={userName} />}
-          {tab === 1 && <HabitHistoryTab logs={mergedLogs} />}
+          {tab === 1 && <HabitHistoryTab logs={mergedLogs} onDeleteRelapse={setDeleteTarget} />}
           {tab === 2 && (
             <Suspense fallback={null}>
               <HabitStatsTab stats={stats} habit={habit} />
@@ -151,6 +186,16 @@ export function HabitDetailModal({
         }}
         onCancel={() => {
           setRelapseOpen(false);
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title={t("history.deleteRelapseConfirmTitle")}
+        body={t("history.deleteRelapseConfirmBody")}
+        onConfirm={handleDeleteConfirmed}
+        onCancel={() => {
+          if (!isDeleting) setDeleteTarget(null);
         }}
       />
     </>

@@ -21,6 +21,10 @@ echo ""
 echo "[1/4] Lint + tests (no CI yet - this is the only gate before a release build)..."
 npm run lint
 npx vitest run
+# Legacy-compat guarantees must hold in every kind of time zone, not only the default one.
+for tz in UTC America/New_York Pacific/Auckland Australia/Lord_Howe; do
+  TZ="$tz" npx vitest run src/test/compat
+done
 
 echo ""
 echo "[2/4] Build JS..."

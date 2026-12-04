@@ -6,6 +6,7 @@ import { GRADES } from "./grades";
 import {
   cancelMilestoneNotifications,
   getMilestoneNotificationId,
+  MILESTONE_ID_STRIDE,
   scheduleMilestoneNotifications,
   rescheduleAllMilestoneNotifications,
 } from "./milestoneNotifications";
@@ -95,7 +96,8 @@ describe("scheduleMilestoneNotifications", () => {
   });
 
   it("does not call schedule when all milestones are in the past", async () => {
-    await scheduleMilestoneNotifications("1", "1990-01-01");
+    // older than the highest grade (40 years)
+    await scheduleMilestoneNotifications("1", "1900-01-01");
     expect(LocalNotifications.schedule).not.toHaveBeenCalled();
   });
 
@@ -209,19 +211,26 @@ describe("getMilestoneNotificationId", () => {
     expect(id).not.toBe(getMilestoneNotificationId("2", 0));
   });
 
-  it("numeric and hash-colliding habits share the same IDs (known collision risk, ~1/43477)", () => {
-    // "habit-15214" hashes to stableHash31("habit-15214") % 43_477 === 1 (same slot as numeric "1")
+  it("numeric and hash-colliding habits share the same IDs (known collision risk, ~1/31249)", () => {
+    // "habit-27651" hashes to stableHash31("habit-27651") % 31_249 === 1 (same slot as numeric "1")
     // This is a real but low-probability collision: two habits can clobber each other's notifications.
     for (let i = 0; i < GRADES.length; i++) {
-      expect(getMilestoneNotificationId("1", i)).toBe(getMilestoneNotificationId("habit-15214", i));
+      expect(getMilestoneNotificationId("1", i)).toBe(getMilestoneNotificationId("habit-27651", i));
     }
   });
 
   it("max possible ID stays below the positiveHabits domain (regression for off-by-one cap)", () => {
-    // Highest slot (43_477) combined with the highest gradeIndex must not overflow into
-    // NOTIF_DOMAIN_OFFSET.positiveHabits (3_000_000).
-    const maxId = getMilestoneNotificationId("43477", GRADES.length - 1);
+    // Highest slot (31_249) combined with the highest possible index (stride - 1) must not
+    // overflow into NOTIF_DOMAIN_OFFSET.positiveHabits (3_000_000).
+    const maxId = getMilestoneNotificationId("31249", MILESTONE_ID_STRIDE - 1);
     expect(maxId).toBeLessThan(3_000_000);
+    expect(getMilestoneNotificationId("31250", 0)).toBeLessThan(3_000_000); // hash fallback
+  });
+
+  it("ids of two consecutive habits never overlap, whatever the grade index", () => {
+    expect(GRADES.length).toBeLessThanOrEqual(MILESTONE_ID_STRIDE);
+    const last = getMilestoneNotificationId("1", GRADES.length - 1);
+    expect(last).toBeLessThan(getMilestoneNotificationId("2", 0));
   });
 });
 
@@ -322,6 +331,27 @@ describe("rescheduleAllMilestoneNotifications", () => {
     const calls = vi.mocked(LocalNotifications.cancel).mock.calls;
     const lastCancelNotifs = calls[calls.length - 1]![0].notifications;
     expect(lastCancelNotifs).toContainEqual({ id: orphanId });
+  });
+
+  it("purges notifications scheduled with the pre-1.3.2 id scheme (stride 23) after an update", async () => {
+    // v1.3.1 ids for habit "1": 2_000_000 + 1 * 23 + gradeIndex (gradeIndex 0..22)
+    const legacyIds = Array.from({ length: 23 }, (_, i) => 2_000_000 + 23 + i);
+    const expected = new Set(GRADES.map((_, i) => getMilestoneNotificationId("1", i)));
+    const stale = legacyIds.filter((id) => !expected.has(id));
+    expect(stale.length).toBeGreaterThan(0);
+    type PendingResult = Awaited<ReturnType<typeof LocalNotifications.getPending>>;
+    vi.mocked(LocalNotifications.getPending).mockResolvedValueOnce({
+      notifications: legacyIds.map((id) => ({ id })),
+    } as PendingResult);
+    await rescheduleAllMilestoneNotifications();
+    const cancelled = new Set(
+      vi
+        .mocked(LocalNotifications.cancel)
+        .mock.calls.flatMap((c) => c[0].notifications.map((n) => n.id)),
+    );
+    // every legacy id is cancelled: either by the per-habit pre-cancel (ids reused by the new
+    // scheme, rescheduled right after) or by the orphan purge
+    for (const id of legacyIds) expect(cancelled.has(id)).toBe(true);
   });
 
   it("does not cancel expected milestone IDs as orphans", async () => {

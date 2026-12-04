@@ -93,8 +93,9 @@ describe("atomic habit operations", () => {
 
   it("records relapse and restart in the same transaction", async () => {
     mockDb.run.mockResolvedValue({});
+    mockDb.query.mockResolvedValueOnce({ values: [{ id: 42 }] });
 
-    await recordHabitRelapse("1", "2024-02-01");
+    await expect(recordHabitRelapse("1", "2024-02-01")).resolves.toBe("42");
 
     expect(mockDb.run).toHaveBeenNthCalledWith(
       1,
@@ -112,6 +113,7 @@ describe("atomic habit operations", () => {
 
   it("propagates a restart failure so the relapse transaction can roll back", async () => {
     mockDb.run.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("restart failed"));
+    mockDb.query.mockResolvedValueOnce({ values: [{ id: 42 }] });
 
     await expect(recordHabitRelapse("1", "2024-02-01")).rejects.toThrow("restart failed");
   });

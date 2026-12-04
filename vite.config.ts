@@ -20,6 +20,9 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
+    // Streak/DST tests only prove something in a zone that switches clocks: pin one by default
+    // (override with TZ=... to run the suite elsewhere, as release.sh does for src/test/compat).
+    env: { TZ: process.env.TZ ?? "Europe/Paris" },
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov", "html"],

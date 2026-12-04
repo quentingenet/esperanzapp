@@ -162,6 +162,22 @@ export const GRADES: [Grade, ...Grade[]] = [
     bgColor: "#f3e5f5",
   },
   {
+    threshold: 1095,
+    labelKey: "grades.threeYears.label",
+    emoji: "🌳",
+    messageKey: "grades.messages.threeYears",
+    color: "#00695c",
+    bgColor: "#e0f2f1",
+  },
+  {
+    threshold: 1460,
+    labelKey: "grades.fourYears.label",
+    emoji: "🥇",
+    messageKey: "grades.messages.fourYears",
+    color: "#e65100",
+    bgColor: "#fff3e0",
+  },
+  {
     threshold: 1825,
     labelKey: "grades.fiveYears.label",
     emoji: "🎖️",
@@ -178,12 +194,28 @@ export const GRADES: [Grade, ...Grade[]] = [
     bgColor: "#e3f2fd",
   },
   {
+    threshold: 5475,
+    labelKey: "grades.fifteenYears.label",
+    emoji: "🏔️",
+    messageKey: "grades.messages.fifteenYears",
+    color: "#37474f",
+    bgColor: "#eceff1",
+  },
+  {
     threshold: 7300,
     labelKey: "grades.twentyYears.label",
     emoji: "👑",
     messageKey: "grades.messages.twentyYears",
     color: "#827717",
     bgColor: "#f9fbe7",
+  },
+  {
+    threshold: 14600,
+    labelKey: "grades.fortyYears.label",
+    emoji: "🏛️",
+    messageKey: "grades.messages.fortyYears",
+    color: "#4e342e",
+    bgColor: "#efebe9",
   },
 ];
 

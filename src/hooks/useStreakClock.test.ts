@@ -63,6 +63,42 @@ describe("useStreakClock", () => {
     expect(result.current).toBe(1);
   });
 
+  it("fires only once the boundary is strictly behind us", () => {
+    const ts = toEventTimestamp(new Date(2024, 0, 14, 23, 0));
+    const { result } = renderHook(() => useStreakClock({ a: stats(ts, 0) }));
+    act(() => {
+      vi.advanceTimersByTime(60 * 60 * 1000 + 999);
+    });
+    expect(result.current).toBe(0);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current).toBe(1);
+  });
+
+  it("retries every minute, not every second, while the boundary stays in the past", () => {
+    // stats not reloaded (or the repeated DST hour): the boundary is already 2h behind
+    const ts = toEventTimestamp(new Date(2024, 0, 14, 20, 0));
+    const map = { a: stats(ts, 0) };
+    const { result } = renderHook(() => useStreakClock(map));
+    act(() => {
+      vi.advanceTimersByTime(59_999);
+    });
+    expect(result.current).toBe(0);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current).toBe(1);
+    act(() => {
+      vi.advanceTimersByTime(59_999);
+    });
+    expect(result.current).toBe(1);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current).toBe(2);
+  });
+
   it("does not schedule anything without a running streak", () => {
     const { result } = renderHook(() => useStreakClock({ a: stats(null, 0) }));
     act(() => {

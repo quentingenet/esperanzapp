@@ -76,6 +76,16 @@ describe("event timestamps", () => {
     expect(isEventTimestamp("2024-01-15T10:00:00-05:00")).toBe(true);
   });
 
+  it("isEventTimestamp rejects out-of-range time and offset fields", () => {
+    expect(isEventTimestamp("2024-01-15T24:00:00+01:00")).toBe(false);
+    expect(isEventTimestamp("2024-01-15T10:60:00+01:00")).toBe(false);
+    expect(isEventTimestamp("2024-01-15T10:00:60+01:00")).toBe(false);
+    expect(isEventTimestamp("2024-01-15T10:00:00+25:00")).toBe(false);
+    expect(isEventTimestamp("2024-01-15T10:00:00+01:60")).toBe(false);
+    expect(isEventTimestamp("2024-01-15T23:59:59+14:00")).toBe(true);
+    expect(isEventTimestamp("2024-01-15T00:00:00-12:00")).toBe(true);
+  });
+
   it("compareEventDates orders mixed legacy and timestamped values by instant", () => {
     const relapse = toEventTimestamp(new Date(2024, 0, 15, 10));
     expect(compareEventDates("2024-01-15", relapse)).toBeLessThan(0);

@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Milênio"
     },
+    "threeYears": {
+      "label": "Três anos"
+    },
+    "fourYears": {
+      "label": "Quatro anos"
+    },
     "fiveYears": {
       "label": "Cinco anos"
     },
     "tenYears": {
       "label": "Dez anos"
     },
+    "fifteenYears": {
+      "label": "Quinze anos"
+    },
     "twentyYears": {
       "label": "Vinte anos"
+    },
+    "fortyYears": {
+      "label": "Grão-mestre inigualável e liberto"
     },
     "messages": {
       "firstStep": "O primeiro dia é o mais longo. Você passou por ele.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 dias. A essa altura, é simplesmente quem você é.",
       "twoYears": "Dois anos. Uma vida antes, uma vida depois.",
       "millennium": "Mil dias. Assim, sem mais.",
+      "threeYears": "Três anos. Seu antigo eu não te reconheceria.",
+      "fourYears": "Quatro anos. O tempo entre duas Olimpíadas. Medalha de ouro.",
       "fiveYears": "Cinco anos. Não é mais uma decisão. É quem você é.",
       "tenYears": "Dez anos. Você tomou uma decisão e a cumpriu.",
-      "twentyYears": "Vinte anos. Alguns ainda não acreditam que isso é possível."
+      "fifteenYears": "Quinze anos. O caminho ficou para trás, a vista é magnífica.",
+      "twentyYears": "Vinte anos. Alguns ainda não acreditam que isso é possível.",
+      "fortyYears": "40 anos. A esta altura, já não é um hábito, é uma lenda."
     },
     "nextMilestone_one": "Próximo marco: {{label}} em {{count}} dia",
     "nextMilestone_other": "Próximo marco: {{label}} em {{count}} dias"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, o importante é tentar. Recomece quando estiver pronto."
     },
     "dateLabel": "Data da recaída",
-    "timeLabel": "Hora da recaída"
+    "timeLabel": "Hora da recaída",
+    "recorded": "Recaída registrada",
+    "undo": "Desfazer",
+    "undone": "Recaída desfeita, seu contador foi restaurado"
   },
   "treatments": {
     "title": "Meus tratamentos",
@@ -427,7 +446,11 @@
     "relapse": "Recaída",
     "relapseRestart": "Recaída, novo começo",
     "dateAtTime": "{{date}} às {{time}}",
-    "timeFormat": "HH:mm"
+    "timeFormat": "HH:mm",
+    "deleteRelapse": "Excluir esta recaída",
+    "deleteRelapseConfirmTitle": "Excluir esta recaída?",
+    "deleteRelapseConfirmBody": "Seu contador será recalculado.",
+    "relapseDeleted": "Recaída excluída"
   },
   "export": {
     "saveSuccess": "Arquivo salvo em Documentos",

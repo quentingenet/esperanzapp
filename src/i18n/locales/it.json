@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Millennio"
     },
+    "threeYears": {
+      "label": "Tre anni"
+    },
+    "fourYears": {
+      "label": "Quattro anni"
+    },
     "fiveYears": {
       "label": "Cinque anni"
     },
     "tenYears": {
       "label": "Dieci anni"
     },
+    "fifteenYears": {
+      "label": "Quindici anni"
+    },
     "twentyYears": {
       "label": "Vent'anni"
+    },
+    "fortyYears": {
+      "label": "Gran maestro ineguagliabile e libero"
     },
     "messages": {
       "firstStep": "Il primo giorno è il più lungo. Ce l'hai fatta.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 giorni. A questo punto, sei semplicemente tu.",
       "twoYears": "Due anni. Una vita prima, una vita dopo.",
       "millennium": "Mille giorni. Senza altro.",
+      "threeYears": "Tre anni. Il vecchio te non ti riconoscerebbe.",
+      "fourYears": "Quattro anni. Il tempo tra due Olimpiadi. Medaglia d'oro.",
       "fiveYears": "Cinque anni. Non è più una scelta. È il tuo stile di vita.",
       "tenYears": "Dieci anni. Hai preso una decisione e l'hai mantenuta.",
-      "twentyYears": "Vent'anni. Alcuni ancora non credono che sia possibile."
+      "fifteenYears": "Quindici anni. Il cammino è alle tue spalle, la vista è magnifica.",
+      "twentyYears": "Vent'anni. Alcuni ancora non credono che sia possibile.",
+      "fortyYears": "40 anni. A questo punto non è più un'abitudine, è una leggenda."
     },
     "nextMilestone_one": "Prossimo traguardo: {{label}} tra {{count}} giorno",
     "nextMilestone_other": "Prossimo traguardo: {{label}} tra {{count}} giorni"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, l'importante è provarci. Ricomincia quando sei pronto."
     },
     "dateLabel": "Data della ricaduta",
-    "timeLabel": "Ora della ricaduta"
+    "timeLabel": "Ora della ricaduta",
+    "recorded": "Ricaduta registrata",
+    "undo": "Annulla",
+    "undone": "Ricaduta annullata, il tuo contatore è ripristinato"
   },
   "treatments": {
     "title": "I miei trattamenti",
@@ -427,7 +446,11 @@
     "relapse": "Ricaduta",
     "relapseRestart": "Ricaduta, nuovo inizio",
     "dateAtTime": "{{date}} alle {{time}}",
-    "timeFormat": "HH:mm"
+    "timeFormat": "HH:mm",
+    "deleteRelapse": "Elimina questa ricaduta",
+    "deleteRelapseConfirmTitle": "Eliminare questa ricaduta?",
+    "deleteRelapseConfirmBody": "Il tuo contatore verrà ricalcolato.",
+    "relapseDeleted": "Ricaduta eliminata"
   },
   "export": {
     "saveSuccess": "File salvato in Documenti",

@@ -266,14 +266,26 @@
     "millennium": {
       "label": "Millennium"
     },
+    "threeYears": {
+      "label": "Drie jaar"
+    },
+    "fourYears": {
+      "label": "Vier jaar"
+    },
     "fiveYears": {
       "label": "Vijf jaar"
     },
     "tenYears": {
       "label": "Tien jaar"
     },
+    "fifteenYears": {
+      "label": "Vijftien jaar"
+    },
     "twentyYears": {
       "label": "Twintig jaar"
+    },
+    "fortyYears": {
+      "label": "Ongeëvenaarde, bevrijde grootmeester"
     },
     "messages": {
       "firstStep": "De eerste dag is de langste. Die heb je gehad.",
@@ -296,9 +308,13 @@
       "livingLegend": "500 dagen. Dit is gewoon wie je bent.",
       "twoYears": "Twee jaar. Een leven voor, een leven na.",
       "millennium": "Duizend dagen. Zomaar.",
+      "threeYears": "Drie jaar. Je oude ik zou je niet herkennen.",
+      "fourYears": "Vier jaar. De tijd tussen twee Olympische Spelen. Gouden medaille.",
       "fiveYears": "Vijf jaar. Geen keuze meer. Een manier van leven.",
       "tenYears": "Tien jaar. Je nam een beslissing en hield die vast.",
-      "twentyYears": "Twintig jaar. Sommigen geloven nog steeds niet dat het mogelijk is."
+      "fifteenYears": "Vijftien jaar. Het pad ligt achter je, het uitzicht is prachtig.",
+      "twentyYears": "Twintig jaar. Sommigen geloven nog steeds niet dat het mogelijk is.",
+      "fortyYears": "40 jaar. Op dit punt is het geen gewoonte meer, het is een legende."
     },
     "nextMilestone_one": "Volgende mijlpaal: {{label}} over {{count}} dag",
     "nextMilestone_other": "Volgende mijlpaal: {{label}} over {{count}} dagen"
@@ -363,7 +379,10 @@
       "day0": "{{name}}, het gaat erom dat je het probeert. Begin opnieuw wanneer je er klaar voor bent."
     },
     "dateLabel": "Datum van terugval",
-    "timeLabel": "Tijdstip van terugval"
+    "timeLabel": "Tijdstip van terugval",
+    "recorded": "Terugval geregistreerd",
+    "undo": "Ongedaan maken",
+    "undone": "Terugval ongedaan gemaakt, je teller is hersteld"
   },
   "treatments": {
     "title": "Mijn behandelingen",
@@ -427,7 +446,11 @@
     "relapse": "Terugval",
     "relapseRestart": "Terugval, nieuw begin",
     "dateAtTime": "{{date}} om {{time}}",
-    "timeFormat": "HH:mm"
+    "timeFormat": "HH:mm",
+    "deleteRelapse": "Deze terugval verwijderen",
+    "deleteRelapseConfirmTitle": "Deze terugval verwijderen?",
+    "deleteRelapseConfirmBody": "Je teller wordt opnieuw berekend.",
+    "relapseDeleted": "Terugval verwijderd"
   },
   "export": {
     "saveSuccess": "Bestand opgeslagen in Documenten",

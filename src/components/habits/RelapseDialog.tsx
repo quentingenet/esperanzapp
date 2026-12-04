@@ -92,8 +92,10 @@ export function RelapseDialog({
     d.setHours(hm.getHours(), hm.getMinutes(), 0, 0);
     return d;
   };
+  // Strictly after the first start: at the same instant EVENT_ORDER sorts the relapse before
+  // the start, so it would be ignored by the stats.
   const isAllowed = (d: Date | null, at: Date): d is Date =>
-    d !== null && d <= at && d >= firstStart;
+    d !== null && d <= at && d.getTime() > firstStart.getTime();
   const canConfirm = isAllowed(chosenInstant(now), now);
 
   const handleConfirm = () => {
@@ -143,6 +145,8 @@ export function RelapseDialog({
             onChange={(v) => {
               // A cleared field must block confirmation, not silently fall back to "now".
               setTime(v ?? new Date(NaN));
+              // refresh "now" so picking the current minute is not refused by a stale clock
+              setNow(new Date());
             }}
             {...(minTime ? { minTime } : {})}
             {...(isToday ? { maxTime: now } : {})}

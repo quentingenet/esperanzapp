@@ -14,7 +14,8 @@ export function todayLocalDate(): string {
 // - "YYYY-MM-DDTHH:mm:ss±HH:MM" (or "Z"): the exact instant the event was recorded.
 // The first 10 characters are always the local calendar date of the event, so every
 // date-only consumer (display, history, CSV) can keep using slice(0, 10).
-const EVENT_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/;
+const EVENT_TIMESTAMP_RE =
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/;
 
 export function isEventTimestamp(v: unknown): v is string {
   return typeof v === "string" && EVENT_TIMESTAMP_RE.test(v) && isValid(parseISO(v));
