@@ -71,27 +71,10 @@ export function NotesCalendar({
           sx={{ width: "100%" }}
         />
       </LocalizationProvider>
-      <Box
-        sx={{ display: "flex", justifyContent: "center", gap: 2, mt: -1, color: "text.secondary" }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <Box
-            aria-hidden="true"
-            sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: COLORS.successGreen }}
-          />
-          <Typography variant="caption">{t("journal.noteMarker")}</Typography>
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <Typography variant="caption" aria-hidden="true" sx={RELAPSE_DAY_SX}>
-            12
-          </Typography>
-          <Typography variant="caption">{t("history.relapse")}</Typography>
-        </Box>
-      </Box>
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ display: "block", textAlign: "center", mt: 0.5, mb: 1 }}
+        sx={{ display: "block", textAlign: "center", mt: -1, mb: 1 }}
       >
         {t("journal.calendarHintRelapse")}
       </Typography>
