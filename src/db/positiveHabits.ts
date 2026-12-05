@@ -149,6 +149,14 @@ export function updatePositiveHabit(
 
 export function deletePositiveHabit(id: string, dbConn?: SQLiteDBConnection | null): Promise<void> {
   const fn = async (db: SQLiteDBConnection): Promise<void> => {
+    for (const table of ["positive_habit_motivations", "positive_habit_obstacles"]) {
+      await db.run(
+        `DELETE FROM ${table} WHERE positive_habit_log_id IN (SELECT id FROM positive_habit_logs WHERE positive_habit_id = ?)`,
+        [id],
+        false,
+      );
+    }
+    await db.run("DELETE FROM positive_habit_notes WHERE positive_habit_id = ?", [id], false);
     await db.run("DELETE FROM positive_habit_logs WHERE positive_habit_id = ?", [id], false);
     await db.run(
       "DELETE FROM positive_habit_milestone_notifications WHERE positive_habit_id = ?",

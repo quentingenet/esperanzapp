@@ -145,15 +145,20 @@ describe("updatePositiveHabit", () => {
 });
 
 describe("deletePositiveHabit", () => {
-  it("deletes associated positive_habit_logs before deleting the positive habit", async () => {
-    mockDb.run.mockResolvedValue({});
+  it("deletes the positive habit's journal and logs before deleting the positive habit", async () => {
     const order: string[] = [];
     mockDb.run.mockImplementation(async (sql: string) => {
-      if (sql.includes("positive_habit_logs")) order.push("logs");
-      else if (sql.includes("positive_habits")) order.push("habit");
+      order.push(/^DELETE FROM (\w+)/.exec(sql)?.[1] ?? sql);
     });
     await deletePositiveHabit("3");
-    expect(order).toEqual(["logs", "habit"]);
+    expect(order).toEqual([
+      "positive_habit_motivations",
+      "positive_habit_obstacles",
+      "positive_habit_notes",
+      "positive_habit_logs",
+      "positive_habit_milestone_notifications",
+      "positive_habits",
+    ]);
   });
 
   it("passes correct id to both DELETE statements", async () => {

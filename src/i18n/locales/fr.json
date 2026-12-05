@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Déclencheurs principaux",
+    "triggerShare_one": "{{count}} rechute sur {{total}}",
+    "triggerShare_other": "{{count}} rechutes sur {{total}}",
     "currentStreak": "Série actuelle",
     "longestStreak": "Plus longue série",
     "totalRelapses": "Rechutes totales",
@@ -563,5 +566,76 @@
     "checking": "Vérification...",
     "upToDate": "L'application est à jour",
     "updateError": "Impossible de vérifier les mises à jour"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Saisir un déclencheur ou l'origine de la rechute",
+      "groupLabel": "Déclencheurs de la rechute",
+      "presets": {
+        "boredom": "ennui",
+        "loneliness": "solitude",
+        "isolation": "isolement",
+        "anxiety": "anxiété",
+        "annoyance": "contrariété",
+        "stress": "stress",
+        "fatigue": "fatigue",
+        "sadness": "tristesse",
+        "anger": "colère",
+        "frustration": "frustration",
+        "automatism": "automatisme",
+        "social_context": "contexte social"
+      }
+    },
+    "motivation": {
+      "title": "Qu'est-ce qui m'a motivé et aidé à faire cette habitude ?",
+      "groupLabel": "Ce qui m'a motivé",
+      "presets": {
+        "energy": "énergie",
+        "pride": "fierté",
+        "routine": "routine",
+        "support": "soutien",
+        "health": "santé",
+        "calm": "calme",
+        "pleasure": "plaisir",
+        "discipline": "discipline",
+        "goal": "objectif",
+        "rest": "repos"
+      }
+    },
+    "obstacle": {
+      "title": "Qu'est-ce qui m'a freiné ?",
+      "groupLabel": "Ce qui m'a freiné",
+      "presets": {
+        "fatigue": "fatigue",
+        "lack_of_time": "manque de temps",
+        "pain": "douleur",
+        "unexpected": "imprévu",
+        "weather": "météo",
+        "low_motivation": "motivation en baisse",
+        "stress": "stress",
+        "forgot": "oubli",
+        "illness": "maladie",
+        "obligations": "obligations"
+      }
+    },
+    "other": "Autre",
+    "otherInputLabel": "Ton mot",
+    "addWord": "Ajouter",
+    "maxSelected": "{{max}} choix au maximum. Retire un choix pour en sélectionner un autre.",
+    "customLimitReached": "Ta liste compte déjà {{max}} mots personnels. Retires-en un pour en ajouter un nouveau.",
+    "removeWord": "Retirer « {{label}} » de mes mots",
+    "removeWordConfirmTitle": "Retirer ce mot de ta liste ?",
+    "removeWordConfirmBody": "Il ne sera plus proposé, mais restera visible dans ton historique.",
+    "removeWordConfirm": "Retirer",
+    "noteLabel": "Note (facultatif)",
+    "dayNoteTitle": "Note du {{date}}",
+    "dayNoteLabel": "Note",
+    "deleteNote": "Supprimer la note",
+    "skip": "Passer",
+    "editTriggers": "Déclencheurs et note",
+    "dayEntry": "Note et motivations",
+    "calendarHint": "Touche un jour pour écrire une note.",
+    "calendarHintRelapse": "Touche un jour pour écrire une note, ou une rechute pour ses déclencheurs.",
+    "noteMarker": "note"
   }
 }

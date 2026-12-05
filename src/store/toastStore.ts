@@ -7,6 +7,8 @@ export interface ToastAction {
   onAction: () => void;
 }
 
+type PendingToast = { message: string; severity: Severity; action: ToastAction | null };
+
 interface ToastStore {
   open: boolean;
   message: string;
@@ -14,8 +16,13 @@ interface ToastStore {
   action: ToastAction | null;
   // Incremented on every show() so a new toast restarts its auto-hide timer.
   seq: number;
+  // While > 0 (a bottom sheet is open), toasts wait in `pending` instead of covering it.
+  holds: number;
+  pending: PendingToast | null;
   show: (message: string, severity?: Severity, action?: ToastAction) => void;
   hide: () => void;
+  hold: () => void;
+  release: () => void;
 }
 
 export const useToastStore = create<ToastStore>((set) => ({
@@ -24,9 +31,28 @@ export const useToastStore = create<ToastStore>((set) => ({
   severity: "success",
   action: null,
   seq: 0,
+  holds: 0,
+  pending: null,
   show: (message, severity = "success", action) =>
-    set((s) => ({ open: true, message, severity, action: action ?? null, seq: s.seq + 1 })),
+    set((s) =>
+      s.holds > 0
+        ? { pending: { message, severity, action: action ?? null } }
+        : { open: true, message, severity, action: action ?? null, seq: s.seq + 1 },
+    ),
   hide: () => set({ open: false }),
+  // A toast already on screen is put back in the queue, to show again once released.
+  hold: () =>
+    set((s) => ({
+      holds: s.holds + 1,
+      open: false,
+      pending: s.open ? { message: s.message, severity: s.severity, action: s.action } : s.pending,
+    })),
+  release: () =>
+    set((s) => {
+      const holds = Math.max(0, s.holds - 1);
+      if (holds > 0 || !s.pending) return { holds };
+      return { holds, pending: null, open: true, ...s.pending, seq: s.seq + 1 };
+    }),
 }));
 
 export const toast = {

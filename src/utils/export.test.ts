@@ -48,6 +48,10 @@ vi.mock("@/db", () => ({
   getAllTreatmentLogs: vi.fn().mockResolvedValue([]),
   getAllPositiveHabits: vi.fn().mockResolvedValue([]),
   getAllPositiveHabitLogs: vi.fn().mockResolvedValue([]),
+  getAllDayNotes: vi.fn().mockResolvedValue([]),
+  getAllCustomTags: vi.fn().mockResolvedValue([]),
+  getAllEntryTags: vi.fn().mockResolvedValue([]),
+  insertJournalData: vi.fn().mockResolvedValue(undefined),
   clearAllData: vi.fn().mockResolvedValue(undefined),
   runInTransaction: vi
     .fn()
@@ -120,7 +124,7 @@ describe("buildExportPayload", () => {
       [mockTreatmentLog],
       "2024-01-01T00:00:00.000Z",
     );
-    expect(payload.version).toBe("1");
+    expect(payload.version).toBe("2");
     expect(payload.exportedAt).toBe("2024-01-01T00:00:00.000Z");
     expect(payload.habits).toHaveLength(1);
     expect(payload.habitLogs).toHaveLength(1);
@@ -176,7 +180,7 @@ describe("parseExportPayload", () => {
   it("parses valid JSON payload", () => {
     const payload = buildExportPayload([mockHabit], [], [], [], "2024-01-01T00:00:00.000Z");
     const parsed = parseExportPayload(JSON.stringify(payload));
-    expect(parsed.version).toBe("1");
+    expect(parsed.version).toBe("2");
     expect(parsed.habits[0]?.label).toBe("Alcohol");
   });
 
@@ -881,7 +885,7 @@ describe("exportToJSON", () => {
       data: string;
     };
     const parsed: unknown = JSON.parse(call.data);
-    expect(parsed).toHaveProperty("version", "1");
+    expect(parsed).toHaveProperty("version", "2");
   });
 });
 

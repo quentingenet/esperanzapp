@@ -4,7 +4,8 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/shared";
-import { useDateLocale, useHabits } from "@/hooks";
+import { EntryTagsText } from "@/components/journal";
+import { useDateLocale, useHabits, useJournal } from "@/hooks";
 import { getAllHabitLogs } from "@/db";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
 import { compareEventDates } from "@/utils/dates";
@@ -12,6 +13,7 @@ import { formatEventDate } from "@/utils/formatEventDate";
 import { logError } from "@/utils/logger";
 import { COLORS } from "@/theme/tokens";
 import type { HabitLog } from "@/types";
+import type { TagSelection } from "@/utils/journal";
 
 interface HistoryItem extends HabitLog {
   habitLabel: string;
@@ -27,6 +29,22 @@ export function ReduceHistoryTab() {
   const { habits, loadHabits, loading: habitsLoading } = useHabits();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const { loadTagsByEntry } = useJournal();
+  const [triggers, setTriggers] = useState<Record<string, TagSelection[]>>({});
+
+  useEffect(() => {
+    const guard = { cancelled: false };
+    void loadTagsByEntry("trigger")
+      .then((tags) => {
+        if (!guard.cancelled) setTriggers(tags);
+      })
+      .catch((e: unknown) => {
+        logError("ReduceHistoryTab.loadTriggers", e);
+      });
+    return () => {
+      guard.cancelled = true;
+    };
+  }, [loadTagsByEntry]);
 
   useEffect(() => {
     void loadHabits();
@@ -94,6 +112,9 @@ export function ReduceHistoryTab() {
                 >
                   {t(item.displayKey ?? `history.${item.eventType}`)}
                 </Typography>
+                {item.eventType === "relapse" && (
+                  <EntryTagsText kind="trigger" tags={triggers[item.id]} />
+                )}
               </Box>
             </Box>
             {idx < items.length - 1 && <Divider sx={{ ml: 5 }} />}

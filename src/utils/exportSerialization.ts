@@ -8,8 +8,16 @@ import type {
   TreatmentLog,
   PositiveHabit,
   PositiveHabitLog,
+  JournalData,
 } from "@/types";
 import { isEventTimestamp } from "./dates";
+import { isDate, isISODateTime, isPosIntStr } from "./validators";
+import {
+  emptyJournal,
+  journalCSVSections,
+  parseJournalCSV,
+  parseJournalJSON,
+} from "./journalSerialization";
 
 const EVENT_TYPES: readonly EventType[] = ["start", "relapse"];
 const FREQUENCIES: readonly Frequency[] = ["daily", "weekly", "monthly"];
@@ -25,7 +33,10 @@ export function isTreatmentStatus(v: string): v is TreatmentStatus {
   return (TREATMENT_STATUSES as readonly string[]).includes(v);
 }
 
-export const EXPORT_VERSION = "1" as const;
+// "2" adds the journal (day notes, custom words, relapse triggers, motivations). Version "1"
+// files are still imported: their journal is simply empty.
+export const EXPORT_VERSION = "2" as const;
+const SUPPORTED_EXPORT_VERSIONS: readonly unknown[] = ["1", EXPORT_VERSION];
 
 export class UnsupportedExportVersionError extends Error {
   constructor() {
@@ -34,26 +45,11 @@ export class UnsupportedExportVersionError extends Error {
   }
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
 function isStr(v: unknown): v is string {
   return typeof v === "string" && v.length > 0;
 }
-// SQLite IDs are INTEGER PRIMARY KEY AUTOINCREMENT — only positive integer strings are valid.
-function isPosIntStr(v: unknown): v is string {
-  if (typeof v !== "string" || v.length === 0) return false;
-  const n = Number(v);
-  return Number.isInteger(n) && n > 0 && String(n) === v;
-}
-
-function isDate(v: unknown): v is string {
-  if (typeof v !== "string" || !DATE_RE.test(v)) return false;
-  const [y, m, d] = v.split("-").map(Number) as [number, number, number];
-  const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
-}
-
 function isTime(v: unknown): v is string {
   if (typeof v !== "string" || !TIME_RE.test(v)) return false;
   const [h, min] = v.split(":").map(Number) as [number, number];
@@ -63,12 +59,6 @@ function isTime(v: unknown): v is string {
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 function isHexColor(v: unknown): v is string {
   return typeof v === "string" && HEX_COLOR_RE.test(v);
-}
-
-const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
-function isISODateTime(v: unknown): v is string {
-  if (typeof v !== "string" || !ISO_DATETIME_RE.test(v)) return false;
-  return !isNaN(new Date(v).getTime());
 }
 
 // isCustom is absent in exports made before the rename feature — those habits are treated
@@ -266,7 +256,7 @@ function validatePositiveHabitLog(v: unknown): PositiveHabitLog {
   return { id, positiveHabitId, scheduledAt, status };
 }
 
-export type ExportPayload = {
+export type ExportPayload = JournalData & {
   version: typeof EXPORT_VERSION;
   exportedAt: string | null;
   habits: Habit[];
@@ -288,6 +278,7 @@ export function buildExportPayload(
   exportedAt: string | null,
   positiveHabits: PositiveHabit[] = [],
   positiveHabitLogs: PositiveHabitLog[] = [],
+  journal: JournalData = emptyJournal(),
 ): ExportPayload {
   return {
     version: EXPORT_VERSION,
@@ -298,6 +289,7 @@ export function buildExportPayload(
     treatmentLogs,
     positiveHabits,
     positiveHabitLogs,
+    ...journal,
   };
 }
 
@@ -311,7 +303,7 @@ export function parseExportPayload(raw: string): ExportPayload {
     throw new Error("Unsupported or invalid export format");
   }
   const p = parsed as Record<string, unknown>;
-  if (p["version"] !== EXPORT_VERSION) {
+  if (!SUPPORTED_EXPORT_VERSIONS.includes(p["version"])) {
     if (typeof p["version"] === "string") throw new UnsupportedExportVersionError();
     throw new Error("Unsupported or invalid export format");
   }
@@ -350,6 +342,7 @@ export function parseExportPayload(raw: string): ExportPayload {
     positiveHabitLogs: Array.isArray(rawPositiveHabitLogs)
       ? rawPositiveHabitLogs.map((v) => validatePositiveHabitLog(v))
       : [],
+    ...parseJournalJSON(p),
   };
 }
 
@@ -471,6 +464,8 @@ export function payloadToCSV(payload: ExportPayload): string {
       ...timed.map((l) => row([l.id, l.eventDate])),
     );
   }
+
+  sections.push(...journalCSVSections(payload, row));
 
   return sections.join("\n");
 }
@@ -819,6 +814,7 @@ export function parseCSVPayload(raw: string): ExportPayload {
     treatmentLogs,
     positiveHabits,
     positiveHabitLogs,
+    ...parseJournalCSV(parseSection),
   };
 }
 

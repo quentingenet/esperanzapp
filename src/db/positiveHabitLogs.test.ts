@@ -60,7 +60,13 @@ describe("upsertPositiveHabitLogForDate", () => {
       ["3", "2024-06-01", "taken"],
       expect.anything(),
     );
-    expect(mockDb.run).toHaveBeenCalledTimes(1);
+    // a done day keeps its motivations and drops the obstacles of a former "missed"
+    expect(mockDb.run).toHaveBeenCalledTimes(2);
+    expect(mockDb.run).toHaveBeenLastCalledWith(
+      expect.stringContaining("DELETE FROM positive_habit_obstacles"),
+      [ROW.id],
+      false,
+    );
   });
 
   it("reads back the row after upsert (single query)", async () => {

@@ -14,6 +14,7 @@ import { format, parse } from "date-fns";
 import { todayLocalDate } from "@/utils";
 import { useTranslation } from "react-i18next";
 import { PositiveHabitCard, PositiveHabitForm } from "@/components/positiveHabits";
+import { JournalSheet } from "@/components/journal";
 import {
   ConfirmDialog,
   EmptyState,
@@ -27,12 +28,14 @@ import {
   useNotifications,
   useCalendar,
   useDateLocale,
+  useJournal,
 } from "@/hooks";
 import { toast } from "@/store/toastStore";
 import { usePendingDeepLinkStore } from "@/store/pendingDeepLinkStore";
+import { journalOwnerKey, useJournalStore } from "@/store/journalStore";
 import { logError } from "@/utils/logger";
 import { checkAndNotifyPositiveMilestone } from "@/utils/buildMilestoneNotifications";
-import type { PositiveHabit, PositiveHabitLog, TreatmentStatus } from "@/types";
+import type { JournalTarget, PositiveHabit, PositiveHabitLog, TreatmentStatus } from "@/types";
 
 import { SORT_PATH, CHECK_PATH } from "@/utils/svgPaths";
 
@@ -88,6 +91,31 @@ export function BuildHabitsTab() {
   const [editReminderEnabled, setEditReminderEnabled] = useState(true);
   const [editReminderDay, setEditReminderDay] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { loadOwnerJournal, loadCustomTags, positiveHabitDayTarget } = useJournal();
+  const [journalTarget, setJournalTarget] = useState<JournalTarget | null>(null);
+  const selectedNotes = useJournalStore((s) =>
+    selectedId ? s.owners[journalOwnerKey("positiveHabit", selectedId)]?.notes : undefined,
+  );
+
+  useEffect(() => {
+    if (!selectedId) return;
+    void Promise.all([
+      loadOwnerJournal("positiveHabit", selectedId),
+      loadCustomTags("motivation"),
+      loadCustomTags("obstacle"),
+    ]).catch((e: unknown) => {
+      logError("BuildHabitsTab.loadJournal", e);
+    });
+  }, [selectedId, loadOwnerJournal, loadCustomTags]);
+
+  const openDayJournal = (positiveHabitId: string, date: string) => {
+    void positiveHabitDayTarget(positiveHabitId, date)
+      .then(setJournalTarget)
+      .catch((e: unknown) => {
+        logError("BuildHabitsTab.openDayJournal", e);
+        toast.error(t("common.error"));
+      });
+  };
 
   useEffect(() => {
     void loadPositiveHabits();
@@ -346,6 +374,10 @@ export function BuildHabitsTab() {
                 createdAt={h.createdAt}
                 getStatusMap={getPositiveHabitStatusMap}
                 namespace="positiveHabits"
+                notedDates={new Set(Object.keys(selectedNotes ?? {}))}
+                onOpenJournal={(date) => {
+                  openDayJournal(h.id, date);
+                }}
                 onLogDate={async (date, status) => {
                   try {
                     const log = await logStatusForDate(h.id, date, status);
@@ -362,6 +394,12 @@ export function BuildHabitsTab() {
             )}
           </Box>
         )}
+      />
+      <JournalSheet
+        target={journalTarget}
+        onClose={() => {
+          setJournalTarget(null);
+        }}
       />
       <PositiveHabitForm
         isEmpty={positiveHabits.length === 0}

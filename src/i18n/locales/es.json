@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Desencadenantes principales",
+    "triggerShare_one": "{{count}} recaída de {{total}}",
+    "triggerShare_other": "{{count}} recaídas de {{total}}",
     "currentStreak": "Racha actual",
     "longestStreak": "Racha más larga",
     "totalRelapses": "Recaídas totales",
@@ -563,5 +566,76 @@
     "checking": "Comprobando...",
     "upToDate": "La aplicación está actualizada",
     "updateError": "No se puede comprobar actualizaciones"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Anotar un desencadenante o el origen de la recaída",
+      "groupLabel": "Desencadenantes de la recaída",
+      "presets": {
+        "boredom": "aburrimiento",
+        "loneliness": "soledad",
+        "isolation": "aislamiento",
+        "anxiety": "ansiedad",
+        "annoyance": "contrariedad",
+        "stress": "estrés",
+        "fatigue": "cansancio",
+        "sadness": "tristeza",
+        "anger": "ira",
+        "frustration": "frustración",
+        "automatism": "automatismo",
+        "social_context": "contexto social"
+      }
+    },
+    "motivation": {
+      "title": "¿Qué me motivó y me ayudó a hacer este hábito?",
+      "groupLabel": "Lo que me motivó",
+      "presets": {
+        "energy": "energía",
+        "pride": "orgullo",
+        "routine": "rutina",
+        "support": "apoyo",
+        "health": "salud",
+        "calm": "calma",
+        "pleasure": "placer",
+        "discipline": "disciplina",
+        "goal": "objetivo",
+        "rest": "descanso"
+      }
+    },
+    "obstacle": {
+      "title": "¿Qué me frenó?",
+      "groupLabel": "Lo que me frenó",
+      "presets": {
+        "fatigue": "cansancio",
+        "lack_of_time": "falta de tiempo",
+        "pain": "dolor",
+        "unexpected": "imprevisto",
+        "weather": "clima",
+        "low_motivation": "poca motivación",
+        "stress": "estrés",
+        "forgot": "olvido",
+        "illness": "enfermedad",
+        "obligations": "obligaciones"
+      }
+    },
+    "other": "Otro",
+    "otherInputLabel": "Tu palabra",
+    "addWord": "Añadir",
+    "maxSelected": "{{max}} opciones como máximo. Quita una para elegir otra.",
+    "customLimitReached": "Ya tienes {{max}} palabras personales. Quita una para añadir otra nueva.",
+    "removeWord": "Quitar «{{label}}» de mis palabras",
+    "removeWordConfirmTitle": "¿Quitar esta palabra de tu lista?",
+    "removeWordConfirmBody": "Ya no se propondrá, pero seguirá visible en tu historial.",
+    "removeWordConfirm": "Quitar",
+    "noteLabel": "Nota (opcional)",
+    "dayNoteTitle": "Nota del {{date}}",
+    "dayNoteLabel": "Nota",
+    "deleteNote": "Eliminar la nota",
+    "skip": "Omitir",
+    "editTriggers": "Desencadenantes y nota",
+    "dayEntry": "Nota y motivaciones",
+    "calendarHint": "Toca un día para escribir una nota.",
+    "calendarHintRelapse": "Toca un día para escribir una nota, o una recaída para sus desencadenantes.",
+    "noteMarker": "nota"
   }
 }

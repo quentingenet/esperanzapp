@@ -1,6 +1,6 @@
 // ReduceHabitsTab wiring: undo toast after a relapse, refresh after a deletion from the history,
 // and the streak clock reloading stats when a 24h boundary passes.
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fr } from "date-fns/locale/fr";
@@ -104,7 +104,7 @@ describe("ReduceHabitsTab", () => {
   afterEach(() => {
     vi.useRealTimers();
     act(() => {
-      useToastStore.getState().hide();
+      useToastStore.setState({ open: false, holds: 0, pending: null });
     });
   });
 
@@ -118,28 +118,35 @@ describe("ReduceHabitsTab", () => {
     });
     await user.click(relapseButton);
     await user.click(screen.getByRole("button", { name: "relapse.confirmButton" }));
-    await waitFor(() => {
-      expect(useToastStore.getState().action).not.toBeNull();
-    });
+    // the triggers sheet opens with the confirmation and its undo at the top
+    expect(await screen.findByRole("status")).toHaveTextContent("relapse.recorded");
+    return user;
   }
 
-  it("offers to undo a just-recorded relapse, and undoing deletes exactly that relapse", async () => {
+  it("confirms the relapse in the triggers sheet, without a toast covering it", async () => {
     await recordRelapseFromDetail();
     expect(mocks.recordRelapse).toHaveBeenCalledWith("1", expect.any(String));
-    const state = useToastStore.getState();
-    expect(state.message).toBe("relapse.recorded");
-    expect(state.action?.label).toBe("relapse.undo");
+    expect(screen.getByText("journal.trigger.title")).toBeInTheDocument();
+    expect(useToastStore.getState().open).toBe(false);
+  });
 
+  it("undoing from the sheet deletes exactly that relapse, then confirms it once the sheet is closed", async () => {
+    const user = await recordRelapseFromDetail();
     mocks.getStatsBatch.mockClear();
     vi.mocked(cancelMilestoneNotifications).mockClear();
     vi.mocked(scheduleMilestoneNotifications).mockClear();
-    act(() => {
-      state.action?.onAction();
+
+    await user.click(
+      within(screen.getByRole("status")).getByRole("button", { name: "relapse.undo" }),
+    );
+
+    expect(mocks.deleteRelapse).toHaveBeenCalledWith("1", "41");
+    await waitFor(() => {
+      expect(screen.queryByText("journal.trigger.title")).not.toBeInTheDocument();
     });
     await waitFor(() => {
-      expect(useToastStore.getState().message).toBe("relapse.undone");
+      expect(useToastStore.getState()).toMatchObject({ open: true, message: "relapse.undone" });
     });
-    expect(mocks.deleteRelapse).toHaveBeenCalledWith("1", "41");
     // milestones rescheduled from the restored streak start
     await waitFor(() => {
       expect(scheduleMilestoneNotifications).toHaveBeenCalledWith("1", "2025-06-01");
@@ -147,7 +154,7 @@ describe("ReduceHabitsTab", () => {
     expect(cancelMilestoneNotifications).toHaveBeenCalledWith("1");
   });
 
-  it("no undo is offered when the relapse could not be stored with an id", async () => {
+  it("no sheet and no undo when the relapse could not be stored with an id", async () => {
     mocks.recordRelapse.mockResolvedValue(null);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
     render(<ReduceHabitsTab />);
@@ -162,16 +169,17 @@ describe("ReduceHabitsTab", () => {
       expect(mocks.recordRelapse).toHaveBeenCalled();
     });
     expect(useToastStore.getState().action).toBeNull();
+    expect(screen.queryByText("journal.trigger.title")).not.toBeInTheDocument();
   });
 
   it("a failed undo reports an error", async () => {
     mocks.deleteRelapse.mockRejectedValue(new Error("boom"));
-    await recordRelapseFromDetail();
-    act(() => {
-      useToastStore.getState().action?.onAction();
-    });
+    const user = await recordRelapseFromDetail();
+    await user.click(
+      within(screen.getByRole("status")).getByRole("button", { name: "relapse.undo" }),
+    );
     await waitFor(() => {
-      expect(useToastStore.getState().severity).toBe("error");
+      expect(useToastStore.getState()).toMatchObject({ open: true, severity: "error" });
     });
   });
 

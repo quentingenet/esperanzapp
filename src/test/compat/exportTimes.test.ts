@@ -34,6 +34,10 @@ vi.mock("@/db", () => ({
   getAllTreatmentLogs: vi.fn().mockResolvedValue([]),
   getAllPositiveHabits: vi.fn().mockResolvedValue([]),
   getAllPositiveHabitLogs: vi.fn().mockResolvedValue([]),
+  getAllDayNotes: vi.fn().mockResolvedValue([]),
+  getAllCustomTags: vi.fn().mockResolvedValue([]),
+  getAllEntryTags: vi.fn().mockResolvedValue([]),
+  insertJournalData: vi.fn().mockResolvedValue(undefined),
   clearAllData: vi.fn().mockResolvedValue(undefined),
   runInTransaction: vi
     .fn()
@@ -77,7 +81,7 @@ describe("JSON", () => {
       version: string;
       habitLogs: Record<string, string>[];
     };
-    expect(wire.version).toBe("1");
+    expect(wire.version).toBe("2");
     expect(wire.habitLogs[0]).toEqual(logs[0]);
     expect(wire.habitLogs[1]).toEqual({
       id: "2",
@@ -92,9 +96,21 @@ describe("JSON", () => {
     expect(parseExportPayload(serializeExportPayload(payload))).toEqual(payload);
   });
 
-  it("imports into v1.2.0 (time dropped, same day kept)", () => {
-    const parsed = v120.parseExportPayload(serializeExportPayload(payload));
-    expect(parsed.habitLogs.map((l: HabitLog) => l.eventDate)).toEqual([
+  // Since the journal (export version "2"), v1.2.0 refuses the file with its explicit
+  // "unsupported version" error instead of silently dropping the journal.
+  it("is refused by v1.2.0 with its unsupported version error", () => {
+    expect(() => v120.parseExportPayload(serializeExportPayload(payload))).toThrow(
+      v120.UnsupportedExportVersionError,
+    );
+  });
+
+  it("v1.2.0 shaped files (version 1) keep importing, time dropped, same day kept", () => {
+    const v1File = JSON.stringify({ ...JSON.parse(serializeExportPayload(payload)), version: "1" });
+    const parsed = parseExportPayload(v1File);
+    expect(parsed.habitLogs.map((l: HabitLog) => l.eventDate)).toEqual(
+      payload.habitLogs.map((l) => l.eventDate),
+    );
+    expect(v120.parseExportPayload(v1File).habitLogs.map((l: HabitLog) => l.eventDate)).toEqual([
       "2024-01-01",
       "2024-01-15",
       "2024-01-15",

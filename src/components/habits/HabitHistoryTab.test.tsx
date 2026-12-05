@@ -40,3 +40,57 @@ describe("HabitHistoryTab relapse deletion", () => {
     expect(screen.queryByRole("button", { name: "history.deleteRelapse" })).not.toBeInTheDocument();
   });
 });
+
+describe("HabitHistoryTab journal", () => {
+  const journal = (overrides = {}) => ({
+    startDate: "2026-11-20",
+    notedDates: new Set<string>(),
+    relapseTags: { "4": [{ kind: "preset" as const, code: "stress" }] },
+    onOpenDay: vi.fn(),
+    onEditRelapse: vi.fn(),
+    ...overrides,
+  });
+
+  it("shows each relapse's triggers by their translated label and lets them be edited", async () => {
+    const props = journal();
+    render(<HabitHistoryTab logs={entries} journal={props} />);
+    expect(screen.getByText("journal.trigger.presets.stress")).toBeInTheDocument();
+    const edit = screen.getAllByRole("button", { name: "journal.editTriggers" });
+    expect(edit).toHaveLength(2);
+    await userEvent.click(edit[0]!);
+    expect(props.onEditRelapse).toHaveBeenCalledWith(entries[0]);
+  });
+
+  it("opens the note of the day tapped in the calendar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 28, 12, 0));
+    const props = journal({ notedDates: new Set(["2026-11-25"]) });
+    render(<HabitHistoryTab logs={entries} journal={props} />);
+
+    expect(screen.getByRole("gridcell", { name: /, journal\.noteMarker$/ })).toHaveTextContent(
+      "25",
+    );
+    // relapse days stand out so the calendar matches the events listed below it
+    const relapseDays = screen.getAllByRole("gridcell", { name: /, history\.relapse/ });
+    expect(relapseDays.map((d) => d.textContent)).toEqual(["22", "25"]);
+    expect(relapseDays[0]).toHaveStyle({ fontWeight: "700" });
+    expect(screen.getByRole("gridcell", { name: /^26 nov/ })).not.toHaveStyle({
+      fontWeight: "700",
+    });
+    await userEvent.click(screen.getByRole("gridcell", { name: /^26 nov/ }));
+    expect(props.onOpenDay).toHaveBeenCalledWith("2026-11-26");
+    vi.useRealTimers();
+  });
+
+  it("opens a past relapse's triggers when its day is tapped in the calendar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 28, 12, 0));
+    const props = journal();
+    render(<HabitHistoryTab logs={entries} journal={props} />);
+
+    await userEvent.click(screen.getByRole("gridcell", { name: /^22 nov/ }));
+    expect(props.onEditRelapse).toHaveBeenCalledWith(entries[1]);
+    expect(props.onOpenDay).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});

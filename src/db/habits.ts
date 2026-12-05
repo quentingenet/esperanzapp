@@ -136,6 +136,7 @@ export function deleteHabitRelapse(
     const pairedStart = candidates[0];
     if (!pairedStart) throw new RelapseNotDeletableError("no paired restart");
 
+    await database.run("DELETE FROM relapse_triggers WHERE relapse_id = ?", [relapse.id], false);
     await database.run("DELETE FROM habit_logs WHERE id = ?", [relapse.id], false);
     await database.run("DELETE FROM habit_logs WHERE id = ?", [pairedStart.id], false);
   };
@@ -171,7 +172,13 @@ export function updateHabit(id: string, data: { label: string }): Promise<void> 
 export function deleteHabit(id: string): Promise<void> {
   return runInTransaction(async (database) => {
     if (!database) return;
-    // Explicit delete is the canonical path; ON DELETE CASCADE on habit_logs is a safety net.
+    // Explicit delete is the canonical path; ON DELETE CASCADE is a safety net.
+    await database.run(
+      "DELETE FROM relapse_triggers WHERE relapse_id IN (SELECT id FROM habit_logs WHERE habit_id = ?)",
+      [id],
+      false,
+    );
+    await database.run("DELETE FROM habit_notes WHERE habit_id = ?", [id], false);
     await database.run("DELETE FROM habit_logs WHERE habit_id = ?", [id], false);
     await database.run("DELETE FROM habits WHERE id = ?", [id], false);
   });

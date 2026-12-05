@@ -5,4 +5,6 @@ export const COLORS = {
   eventStart: "#4a7eb5",
   eventRelapse: "#e8a0a0",
   cardBorder: "#c5ddf0",
+  pastelBlueBg: "#e4f0f8",
+  pastelGreenBg: "#e3f3ea",
 } as const;

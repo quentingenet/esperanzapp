@@ -10,3 +10,4 @@ export * from "./useNotifications";
 export * from "./useCalendar";
 export * from "./useAppUpdate";
 export * from "./useStreakClock";
+export * from "./useJournal";

@@ -5,11 +5,13 @@ import SvgIcon from "@mui/material/SvgIcon";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/shared";
-import { usePositiveHabits } from "@/hooks";
+import { EntryTagsText } from "@/components/journal";
+import { useJournal, usePositiveHabits } from "@/hooks";
 import { getAllPositiveHabitLogs } from "@/db";
 import { logError } from "@/utils/logger";
 import { STATUS_CONFIG } from "@/theme/statusConfig";
 import type { PositiveHabitLog } from "@/types";
+import { POSITIVE_STATUS_TAG_KIND, type TagSelection } from "@/utils/journal";
 
 interface HistoryItem extends PositiveHabitLog {
   habitLabel: string;
@@ -22,6 +24,23 @@ export function BuildHistoryTab() {
   const { positiveHabits, loadPositiveHabits, loading: habitsLoading } = usePositiveHabits();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const { loadTagsByEntry } = useJournal();
+  // Motivations of done days and obstacles of missed ones, by log id.
+  const [entryTags, setEntryTags] = useState<Record<string, TagSelection[]>>({});
+
+  useEffect(() => {
+    const guard = { cancelled: false };
+    void Promise.all([loadTagsByEntry("motivation"), loadTagsByEntry("obstacle")])
+      .then(([motivations, obstacles]) => {
+        if (!guard.cancelled) setEntryTags({ ...motivations, ...obstacles });
+      })
+      .catch((e: unknown) => {
+        logError("BuildHistoryTab.loadEntryTags", e);
+      });
+    return () => {
+      guard.cancelled = true;
+    };
+  }, [loadTagsByEntry]);
 
   useEffect(() => {
     void loadPositiveHabits();
@@ -63,6 +82,7 @@ export function BuildHistoryTab() {
         )}
         {items.map((item, idx) => {
           const cfg = STATUS_CONFIG[item.status];
+          const tagKind = POSITIVE_STATUS_TAG_KIND[item.status];
           return (
             <Box key={item.id}>
               <Box sx={{ display: "flex", gap: 2, py: 1.5 }}>
@@ -100,6 +120,7 @@ export function BuildHistoryTab() {
                   <Typography variant="body2" sx={{ color: cfg.color }}>
                     {t(`positiveHabits.${item.status}`)}
                   </Typography>
+                  {tagKind && <EntryTagsText kind={tagKind} tags={entryTags[item.id]} />}
                 </Box>
               </Box>
               {idx < items.length - 1 && <Divider sx={{ ml: 5 }} />}

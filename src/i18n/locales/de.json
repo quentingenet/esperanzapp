@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Häufigste Auslöser",
+    "triggerShare_one": "{{count}} Rückfall von {{total}}",
+    "triggerShare_other": "{{count}} Rückfälle von {{total}}",
     "currentStreak": "Aktuelle Serie",
     "longestStreak": "Längste Serie",
     "totalRelapses": "Rückfälle gesamt",
@@ -563,5 +566,76 @@
     "checking": "Suche...",
     "upToDate": "Die App ist aktuell",
     "updateError": "Updates können nicht überprüft werden"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Einen Auslöser oder den Ursprung des Rückfalls festhalten",
+      "groupLabel": "Auslöser des Rückfalls",
+      "presets": {
+        "boredom": "Langeweile",
+        "loneliness": "Einsamkeit",
+        "isolation": "Isolation",
+        "anxiety": "Angst",
+        "annoyance": "Ärger",
+        "stress": "Stress",
+        "fatigue": "Müdigkeit",
+        "sadness": "Traurigkeit",
+        "anger": "Wut",
+        "frustration": "Frustration",
+        "automatism": "Automatismus",
+        "social_context": "sozialer Kontext"
+      }
+    },
+    "motivation": {
+      "title": "Was hat mich motiviert und mir geholfen, diese Gewohnheit umzusetzen?",
+      "groupLabel": "Was mich motiviert hat",
+      "presets": {
+        "energy": "Energie",
+        "pride": "Stolz",
+        "routine": "Routine",
+        "support": "Unterstützung",
+        "health": "Gesundheit",
+        "calm": "Ruhe",
+        "pleasure": "Freude",
+        "discipline": "Disziplin",
+        "goal": "Ziel",
+        "rest": "Erholung"
+      }
+    },
+    "obstacle": {
+      "title": "Was hat mich gebremst?",
+      "groupLabel": "Was mich gebremst hat",
+      "presets": {
+        "fatigue": "Müdigkeit",
+        "lack_of_time": "Zeitmangel",
+        "pain": "Schmerzen",
+        "unexpected": "Unvorhergesehenes",
+        "weather": "Wetter",
+        "low_motivation": "wenig Motivation",
+        "stress": "Stress",
+        "forgot": "vergessen",
+        "illness": "Krankheit",
+        "obligations": "Verpflichtungen"
+      }
+    },
+    "other": "Andere",
+    "otherInputLabel": "Dein Wort",
+    "addWord": "Hinzufügen",
+    "maxSelected": "Höchstens {{max}} Auswahlen. Entferne eine, um eine andere zu wählen.",
+    "customLimitReached": "Du hast bereits {{max}} eigene Wörter. Entferne eines, um ein neues hinzuzufügen.",
+    "removeWord": "„{{label}}“ aus meinen Wörtern entfernen",
+    "removeWordConfirmTitle": "Dieses Wort aus deiner Liste entfernen?",
+    "removeWordConfirmBody": "Es wird nicht mehr vorgeschlagen, bleibt aber in deinem Verlauf sichtbar.",
+    "removeWordConfirm": "Entfernen",
+    "noteLabel": "Notiz (optional)",
+    "dayNoteTitle": "Notiz vom {{date}}",
+    "dayNoteLabel": "Notiz",
+    "deleteNote": "Notiz löschen",
+    "skip": "Überspringen",
+    "editTriggers": "Auslöser und Notiz",
+    "dayEntry": "Notiz und Motivation",
+    "calendarHint": "Tippe auf einen Tag, um eine Notiz zu schreiben.",
+    "calendarHintRelapse": "Tippe auf einen Tag für eine Notiz oder auf einen Rückfall für seine Auslöser.",
+    "noteMarker": "Notiz"
   }
 }

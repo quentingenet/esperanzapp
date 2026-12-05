@@ -10,7 +10,7 @@ import {
 import { getImportErrorTranslationKey } from "./importErrorMessage";
 
 describe("getImportErrorTranslationKey", () => {
-  it.each([
+  it.each<[Error, string]>([
     [new WrongPasswordError(), "export.encryptedImportError"],
     [new CorruptFileError(), "export.importInvalidFile"],
     [new UnsupportedImportVersionError(), "export.importUnsupportedVersion"],

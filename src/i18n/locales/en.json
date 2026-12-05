@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Main triggers",
+    "triggerShare_one": "{{count}} relapse out of {{total}}",
+    "triggerShare_other": "{{count}} relapses out of {{total}}",
     "currentStreak": "Current streak",
     "longestStreak": "Longest streak",
     "totalRelapses": "Total relapses",
@@ -563,5 +566,76 @@
     "checking": "Checking...",
     "upToDate": "The app is up to date",
     "updateError": "Unable to check for updates"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Note a trigger or what led to the relapse",
+      "groupLabel": "Relapse triggers",
+      "presets": {
+        "boredom": "boredom",
+        "loneliness": "loneliness",
+        "isolation": "isolation",
+        "anxiety": "anxiety",
+        "annoyance": "annoyance",
+        "stress": "stress",
+        "fatigue": "fatigue",
+        "sadness": "sadness",
+        "anger": "anger",
+        "frustration": "frustration",
+        "automatism": "autopilot",
+        "social_context": "social setting"
+      }
+    },
+    "motivation": {
+      "title": "What motivated and helped me do this habit?",
+      "groupLabel": "What motivated me",
+      "presets": {
+        "energy": "energy",
+        "pride": "pride",
+        "routine": "routine",
+        "support": "support",
+        "health": "health",
+        "calm": "calm",
+        "pleasure": "enjoyment",
+        "discipline": "discipline",
+        "goal": "goal",
+        "rest": "rest"
+      }
+    },
+    "obstacle": {
+      "title": "What held me back?",
+      "groupLabel": "What held me back",
+      "presets": {
+        "fatigue": "tiredness",
+        "lack_of_time": "lack of time",
+        "pain": "pain",
+        "unexpected": "something came up",
+        "weather": "weather",
+        "low_motivation": "low motivation",
+        "stress": "stress",
+        "forgot": "forgot",
+        "illness": "illness",
+        "obligations": "obligations"
+      }
+    },
+    "other": "Other",
+    "otherInputLabel": "Your word",
+    "addWord": "Add",
+    "maxSelected": "{{max}} choices at most. Unselect one to pick another.",
+    "customLimitReached": "You already have {{max}} personal words. Remove one to add a new one.",
+    "removeWord": "Remove “{{label}}” from my words",
+    "removeWordConfirmTitle": "Remove this word from your list?",
+    "removeWordConfirmBody": "It won't be suggested anymore, but stays visible in your history.",
+    "removeWordConfirm": "Remove",
+    "noteLabel": "Note (optional)",
+    "dayNoteTitle": "Note for {{date}}",
+    "dayNoteLabel": "Note",
+    "deleteNote": "Delete note",
+    "skip": "Skip",
+    "editTriggers": "Triggers and note",
+    "dayEntry": "Note and motivations",
+    "calendarHint": "Tap a day to write a note.",
+    "calendarHintRelapse": "Tap a day to write a note, or a relapse to add its triggers.",
+    "noteMarker": "note"
   }
 }

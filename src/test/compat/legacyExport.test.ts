@@ -1,6 +1,6 @@
 // Characterization tests: an export containing only legacy date-only habit logs must keep
-// exactly the same wire format (users import these files into older app versions) and must
-// round-trip unchanged.
+// exactly the same habit log shape and CSV text (older app versions still import the CSV; the
+// JSON format version is "2" since the journal) and must round-trip unchanged.
 import { describe, it, expect } from "vitest";
 import {
   buildExportPayload,
@@ -28,9 +28,9 @@ const logs: HabitLog[] = [
 const payload = buildExportPayload([habit], logs, [], [], "2024-02-01T08:00:00.000Z");
 
 describe("legacy export wire format is frozen", () => {
-  it("JSON habitLogs keep the exact v1 shape", () => {
+  it("JSON habitLogs keep the exact v1 shape (format version 2 since the journal)", () => {
     const wire = JSON.parse(JSON.stringify(payload)) as { version: string; habitLogs: unknown };
-    expect(wire.version).toBe("1");
+    expect(wire.version).toBe("2");
     expect(wire.habitLogs).toEqual([
       { id: "1", habitId: "1", eventType: "start", eventDate: "2024-01-01" },
       { id: "2", habitId: "1", eventType: "relapse", eventDate: "2024-01-05" },

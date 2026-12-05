@@ -127,6 +127,12 @@ export function runInTransaction<T>(fn: (db: SQLiteDBConnection | null) => Promi
 
 export function clearAllData(dbConn?: SQLiteDBConnection | null): Promise<void> {
   const fn = async (db: SQLiteDBConnection) => {
+    await db.execute("DELETE FROM relapse_triggers", false);
+    await db.execute("DELETE FROM positive_habit_motivations", false);
+    await db.execute("DELETE FROM positive_habit_obstacles", false);
+    await db.execute("DELETE FROM custom_tags", false);
+    await db.execute("DELETE FROM habit_notes", false);
+    await db.execute("DELETE FROM positive_habit_notes", false);
     await db.execute("DELETE FROM treatment_logs", false);
     await db.execute("DELETE FROM habit_logs", false);
     await db.execute("DELETE FROM positive_habit_logs", false);

@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Fattori scatenanti principali",
+    "triggerShare_one": "{{count}} ricaduta su {{total}}",
+    "triggerShare_other": "{{count}} ricadute su {{total}}",
     "currentStreak": "Serie attuale",
     "longestStreak": "Serie più lunga",
     "totalRelapses": "Ricadute totali",
@@ -563,5 +566,76 @@
     "checking": "Verifica in corso...",
     "upToDate": "L'app è aggiornata",
     "updateError": "Impossibile verificare gli aggiornamenti"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Annota un fattore scatenante o l'origine della ricaduta",
+      "groupLabel": "Fattori scatenanti della ricaduta",
+      "presets": {
+        "boredom": "noia",
+        "loneliness": "solitudine",
+        "isolation": "isolamento",
+        "anxiety": "ansia",
+        "annoyance": "contrarietà",
+        "stress": "stress",
+        "fatigue": "stanchezza",
+        "sadness": "tristezza",
+        "anger": "rabbia",
+        "frustration": "frustrazione",
+        "automatism": "automatismo",
+        "social_context": "contesto sociale"
+      }
+    },
+    "motivation": {
+      "title": "Cosa mi ha motivato e aiutato a fare questa abitudine?",
+      "groupLabel": "Cosa mi ha motivato",
+      "presets": {
+        "energy": "energia",
+        "pride": "orgoglio",
+        "routine": "routine",
+        "support": "sostegno",
+        "health": "salute",
+        "calm": "calma",
+        "pleasure": "piacere",
+        "discipline": "disciplina",
+        "goal": "obiettivo",
+        "rest": "riposo"
+      }
+    },
+    "obstacle": {
+      "title": "Cosa mi ha frenato?",
+      "groupLabel": "Cosa mi ha frenato",
+      "presets": {
+        "fatigue": "stanchezza",
+        "lack_of_time": "mancanza di tempo",
+        "pain": "dolore",
+        "unexpected": "imprevisto",
+        "weather": "meteo",
+        "low_motivation": "poca motivazione",
+        "stress": "stress",
+        "forgot": "dimenticanza",
+        "illness": "malattia",
+        "obligations": "impegni"
+      }
+    },
+    "other": "Altro",
+    "otherInputLabel": "La tua parola",
+    "addWord": "Aggiungi",
+    "maxSelected": "Al massimo {{max}} scelte. Togline una per sceglierne un'altra.",
+    "customLimitReached": "Hai già {{max}} parole personali. Rimuovine una per aggiungerne una nuova.",
+    "removeWord": "Rimuovi «{{label}}» dalle mie parole",
+    "removeWordConfirmTitle": "Rimuovere questa parola dalla tua lista?",
+    "removeWordConfirmBody": "Non verrà più proposta, ma resterà visibile nella tua cronologia.",
+    "removeWordConfirm": "Rimuovi",
+    "noteLabel": "Nota (facoltativa)",
+    "dayNoteTitle": "Nota del {{date}}",
+    "dayNoteLabel": "Nota",
+    "deleteNote": "Elimina la nota",
+    "skip": "Salta",
+    "editTriggers": "Fattori scatenanti e nota",
+    "dayEntry": "Nota e motivazioni",
+    "calendarHint": "Tocca un giorno per scrivere una nota.",
+    "calendarHintRelapse": "Tocca un giorno per scrivere una nota, o una ricaduta per i suoi fattori scatenanti.",
+    "noteMarker": "nota"
   }
 }

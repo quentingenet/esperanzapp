@@ -2,15 +2,19 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { useTranslation } from "react-i18next";
+import { TopTriggers } from "@/components/journal/TopTriggers";
 import { COLORS } from "@/theme/tokens";
+import type { TagSelection } from "@/utils/journal";
 import type { Habit, HabitStats } from "@/types";
 
 interface HabitStatsTabProps {
   stats: HabitStats;
   habit: Habit;
+  // Triggers by relapse id.
+  relapseTags?: Readonly<Record<string, readonly TagSelection[]>>;
 }
 
-export function HabitStatsTab({ stats, habit }: HabitStatsTabProps) {
+export function HabitStatsTab({ stats, habit, relapseTags = {} }: HabitStatsTabProps) {
   const { t } = useTranslation();
 
   return (
@@ -138,6 +142,7 @@ export function HabitStatsTab({ stats, habit }: HabitStatsTabProps) {
               </Box>
             ))}
           </Box>
+          <TopTriggers relapseTags={relapseTags} totalRelapses={stats.totalRelapses} />
         </>
       )}
     </Box>

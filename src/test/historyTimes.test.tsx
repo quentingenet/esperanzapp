@@ -19,15 +19,23 @@ const mocks = vi.hoisted(() => ({
   deleteRelapse: vi.fn(),
 }));
 
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks", async () => ({
   useDateLocale: () => fr,
   useHabits: () => ({ habits: mocks.habits, loadHabits: vi.fn(), loading: false }),
   useHabitLogs: () => ({
     getLogsByHabit: mocks.getLogsByHabit,
     deleteRelapse: mocks.deleteRelapse,
   }),
+  useJournal: (await vi.importActual<typeof import("@/hooks/useJournal")>("@/hooks/useJournal"))
+    .useJournal,
 }));
-vi.mock("@/db", () => ({ getAllHabitLogs: vi.fn() }));
+vi.mock("@/db", () => ({
+  getAllHabitLogs: vi.fn(),
+  getDayNotes: vi.fn().mockResolvedValue([]),
+  getEntryTagsByOwner: vi.fn().mockResolvedValue({}),
+  getAllEntryTags: vi.fn().mockResolvedValue([]),
+  getCustomTags: vi.fn().mockResolvedValue([]),
+}));
 
 vi.mock("react-i18next", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-i18next")>();

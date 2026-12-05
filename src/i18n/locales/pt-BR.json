@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Principais gatilhos",
+    "triggerShare_one": "{{count}} recaída de {{total}}",
+    "triggerShare_other": "{{count}} recaídas de {{total}}",
     "currentStreak": "Sequência atual",
     "longestStreak": "Maior sequência",
     "totalRelapses": "Total de recaídas",
@@ -563,5 +566,76 @@
     "checking": "Verificando...",
     "upToDate": "O aplicativo está atualizado",
     "updateError": "Não é possível verificar atualizações"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Registrar um gatilho ou a origem da recaída",
+      "groupLabel": "Gatilhos da recaída",
+      "presets": {
+        "boredom": "tédio",
+        "loneliness": "solidão",
+        "isolation": "isolamento",
+        "anxiety": "ansiedade",
+        "annoyance": "contrariedade",
+        "stress": "estresse",
+        "fatigue": "cansaço",
+        "sadness": "tristeza",
+        "anger": "raiva",
+        "frustration": "frustração",
+        "automatism": "automatismo",
+        "social_context": "contexto social"
+      }
+    },
+    "motivation": {
+      "title": "O que me motivou e me ajudou a fazer este hábito?",
+      "groupLabel": "O que me motivou",
+      "presets": {
+        "energy": "energia",
+        "pride": "orgulho",
+        "routine": "rotina",
+        "support": "apoio",
+        "health": "saúde",
+        "calm": "calma",
+        "pleasure": "prazer",
+        "discipline": "disciplina",
+        "goal": "objetivo",
+        "rest": "descanso"
+      }
+    },
+    "obstacle": {
+      "title": "O que me travou?",
+      "groupLabel": "O que me travou",
+      "presets": {
+        "fatigue": "cansaço",
+        "lack_of_time": "falta de tempo",
+        "pain": "dor",
+        "unexpected": "imprevisto",
+        "weather": "clima",
+        "low_motivation": "pouca motivação",
+        "stress": "estresse",
+        "forgot": "esquecimento",
+        "illness": "doença",
+        "obligations": "compromissos"
+      }
+    },
+    "other": "Outro",
+    "otherInputLabel": "Sua palavra",
+    "addWord": "Adicionar",
+    "maxSelected": "No máximo {{max}} escolhas. Desmarque uma para escolher outra.",
+    "customLimitReached": "Você já tem {{max}} palavras pessoais. Remova uma para adicionar outra.",
+    "removeWord": "Remover “{{label}}” das minhas palavras",
+    "removeWordConfirmTitle": "Remover esta palavra da sua lista?",
+    "removeWordConfirmBody": "Ela não será mais sugerida, mas continuará visível no seu histórico.",
+    "removeWordConfirm": "Remover",
+    "noteLabel": "Nota (opcional)",
+    "dayNoteTitle": "Nota de {{date}}",
+    "dayNoteLabel": "Nota",
+    "deleteNote": "Excluir a nota",
+    "skip": "Pular",
+    "editTriggers": "Gatilhos e nota",
+    "dayEntry": "Nota e motivações",
+    "calendarHint": "Toque em um dia para escrever uma nota.",
+    "calendarHintRelapse": "Toque em um dia para escrever uma nota, ou em uma recaída para seus gatilhos.",
+    "noteMarker": "nota"
   }
 }

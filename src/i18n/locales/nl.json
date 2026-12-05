@@ -433,6 +433,9 @@
     }
   },
   "stats": {
+    "topTriggers": "Belangrijkste triggers",
+    "triggerShare_one": "{{count}} terugval van {{total}}",
+    "triggerShare_other": "{{count}} terugvallen van {{total}}",
     "currentStreak": "Huidige reeks",
     "longestStreak": "Langste reeks",
     "totalRelapses": "Totale terugvallen",
@@ -563,5 +566,76 @@
     "checking": "Controleren...",
     "upToDate": "De app is up-to-date",
     "updateError": "Kan niet controleren op updates"
+  },
+  "journal": {
+    "trigger": {
+      "title": "Een trigger of de oorsprong van de terugval noteren",
+      "groupLabel": "Triggers van de terugval",
+      "presets": {
+        "boredom": "verveling",
+        "loneliness": "eenzaamheid",
+        "isolation": "isolement",
+        "anxiety": "angst",
+        "annoyance": "ergernis",
+        "stress": "stress",
+        "fatigue": "vermoeidheid",
+        "sadness": "verdriet",
+        "anger": "woede",
+        "frustration": "frustratie",
+        "automatism": "automatisme",
+        "social_context": "sociale context"
+      }
+    },
+    "motivation": {
+      "title": "Wat heeft me gemotiveerd en geholpen om deze gewoonte te doen?",
+      "groupLabel": "Wat me motiveerde",
+      "presets": {
+        "energy": "energie",
+        "pride": "trots",
+        "routine": "routine",
+        "support": "steun",
+        "health": "gezondheid",
+        "calm": "kalmte",
+        "pleasure": "plezier",
+        "discipline": "discipline",
+        "goal": "doel",
+        "rest": "rust"
+      }
+    },
+    "obstacle": {
+      "title": "Wat hield me tegen?",
+      "groupLabel": "Wat me tegenhield",
+      "presets": {
+        "fatigue": "vermoeidheid",
+        "lack_of_time": "tijdgebrek",
+        "pain": "pijn",
+        "unexpected": "iets onverwachts",
+        "weather": "weer",
+        "low_motivation": "weinig motivatie",
+        "stress": "stress",
+        "forgot": "vergeten",
+        "illness": "ziekte",
+        "obligations": "verplichtingen"
+      }
+    },
+    "other": "Anders",
+    "otherInputLabel": "Jouw woord",
+    "addWord": "Toevoegen",
+    "maxSelected": "Maximaal {{max}} keuzes. Haal er een weg om een andere te kiezen.",
+    "customLimitReached": "Je hebt al {{max}} eigen woorden. Verwijder er een om een nieuw woord toe te voegen.",
+    "removeWord": "„{{label}}” uit mijn woorden verwijderen",
+    "removeWordConfirmTitle": "Dit woord uit je lijst verwijderen?",
+    "removeWordConfirmBody": "Het wordt niet meer voorgesteld, maar blijft zichtbaar in je geschiedenis.",
+    "removeWordConfirm": "Verwijderen",
+    "noteLabel": "Notitie (optioneel)",
+    "dayNoteTitle": "Notitie van {{date}}",
+    "dayNoteLabel": "Notitie",
+    "deleteNote": "Notitie verwijderen",
+    "skip": "Overslaan",
+    "editTriggers": "Triggers en notitie",
+    "dayEntry": "Notitie en motivatie",
+    "calendarHint": "Tik op een dag om een notitie te schrijven.",
+    "calendarHintRelapse": "Tik op een dag voor een notitie, of op een terugval voor de triggers.",
+    "noteMarker": "notitie"
   }
 }

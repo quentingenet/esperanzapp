@@ -8,6 +8,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { HabitCard, HabitDetailModal, HabitForm } from "@/components/habits";
+import { JournalSheet } from "@/components/journal";
 import { ConfirmDialog, EmptyState, SortableList } from "@/components/shared";
 import { useHabits, useHabitLogs, useNotifications, useStreakClock } from "@/hooks";
 import { useOnboardingStore } from "@/store";
@@ -21,7 +22,8 @@ import {
 } from "@/utils/milestoneNotifications";
 import { logError } from "@/utils/logger";
 import { maybeRequestReview } from "@/services/reviewPromptService";
-import type { Habit, HabitStats } from "@/types";
+import { relapseJournalTarget } from "@/utils/journal";
+import type { Habit, HabitStats, JournalTarget } from "@/types";
 
 import { SORT_PATH, CHECK_PATH } from "@/utils/svgPaths";
 
@@ -53,6 +55,7 @@ export function ReduceHabitsTab() {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
   const [sortMode, setSortMode] = useState(false);
+  const [relapseJournal, setRelapseJournal] = useState<JournalTarget | null>(null);
   const isSavingOrderRef = useRef(false);
   const statsLoadSeqRef = useRef(0);
 
@@ -72,7 +75,6 @@ export function ReduceHabitsTab() {
   const streakClock = useStreakClock(statsMap);
 
   useEffect(() => {
-    void streakClock;
     const seq = ++statsLoadSeqRef.current;
     void getStatsBatch(habits.map((h) => h.id))
       .then((map) => {
@@ -160,14 +162,8 @@ export function ReduceHabitsTab() {
       .then((relapseId) => {
         refreshAfterRelapseChange(habit.id);
         setDetailHabit(null);
-        if (relapseId) {
-          toast.withAction(t("relapse.recorded"), {
-            label: t("relapse.undo"),
-            onAction: () => {
-              undoRelapse(habit.id, relapseId);
-            },
-          });
-        }
+        // The confirmation and its undo live in the triggers sheet: a toast would cover it.
+        if (relapseId) setRelapseJournal(relapseJournalTarget(habit.id, relapseId, date));
       })
       .catch((e: unknown) => {
         logError("ReduceHabitsTab.handleRelapse", e);
@@ -400,6 +396,28 @@ export function ReduceHabitsTab() {
           }}
         />
       )}
+
+      <JournalSheet
+        target={relapseJournal}
+        onClose={() => {
+          setRelapseJournal(null);
+        }}
+        {...(relapseJournal?.entry
+          ? {
+              notice: {
+                message: t("relapse.recorded"),
+                action: {
+                  label: t("relapse.undo"),
+                  onAction: () => {
+                    const { ownerId, entry } = relapseJournal;
+                    setRelapseJournal(null);
+                    if (entry) undoRelapse(ownerId, entry.id);
+                  },
+                },
+              },
+            }
+          : {})}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

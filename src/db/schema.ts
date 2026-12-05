@@ -82,6 +82,66 @@ CREATE TABLE IF NOT EXISTS positive_habit_milestone_notifications (
   threshold         INTEGER NOT NULL,
   PRIMARY KEY (positive_habit_id, threshold)
 );
+
+CREATE TABLE IF NOT EXISTS habit_notes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  habit_id   INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+  date       TEXT NOT NULL,
+  text       TEXT NOT NULL CHECK(length(text) BETWEEN 1 AND 500),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (habit_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS positive_habit_notes (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  positive_habit_id INTEGER NOT NULL REFERENCES positive_habits(id) ON DELETE CASCADE,
+  date              TEXT NOT NULL,
+  text              TEXT NOT NULL CHECK(length(text) BETWEEN 1 AND 500),
+  created_at        TEXT NOT NULL,
+  updated_at        TEXT NOT NULL,
+  UNIQUE (positive_habit_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS custom_tags (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind       TEXT NOT NULL CHECK(kind IN ('trigger', 'motivation', 'obstacle')),
+  label      TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 30),
+  label_key  TEXT NOT NULL,
+  archived   INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1)),
+  created_at TEXT NOT NULL,
+  UNIQUE (kind, label_key)
+);
+
+CREATE TABLE IF NOT EXISTS relapse_triggers (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  relapse_id    INTEGER NOT NULL REFERENCES habit_logs(id) ON DELETE CASCADE,
+  preset_code   TEXT,
+  custom_tag_id INTEGER REFERENCES custom_tags(id),
+  CHECK ((preset_code IS NULL) <> (custom_tag_id IS NULL)),
+  UNIQUE (relapse_id, preset_code),
+  UNIQUE (relapse_id, custom_tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS positive_habit_motivations (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  positive_habit_log_id INTEGER NOT NULL REFERENCES positive_habit_logs(id) ON DELETE CASCADE,
+  preset_code           TEXT,
+  custom_tag_id         INTEGER REFERENCES custom_tags(id),
+  CHECK ((preset_code IS NULL) <> (custom_tag_id IS NULL)),
+  UNIQUE (positive_habit_log_id, preset_code),
+  UNIQUE (positive_habit_log_id, custom_tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS positive_habit_obstacles (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  positive_habit_log_id INTEGER NOT NULL REFERENCES positive_habit_logs(id) ON DELETE CASCADE,
+  preset_code           TEXT,
+  custom_tag_id         INTEGER REFERENCES custom_tags(id),
+  CHECK ((preset_code IS NULL) <> (custom_tag_id IS NULL)),
+  UNIQUE (positive_habit_log_id, preset_code),
+  UNIQUE (positive_habit_log_id, custom_tag_id)
+);
 `;
 
 async function isApplied(db: SQLiteDBConnection, name: string): Promise<boolean> {

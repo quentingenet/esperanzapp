@@ -20,6 +20,7 @@ import { toast } from "@/store/toastStore";
 import { logError } from "@/utils/logger";
 import { getPastOccurrences } from "@/utils/recurrenceUtils";
 import { STATUS_CONFIG, STATUS_ORDER } from "@/theme/statusConfig";
+import { NoteDot } from "@/components/journal/NoteDot";
 import type { OccurrenceCalendarProps, TreatmentStatus } from "@/types";
 
 export function OccurrenceCalendar({
@@ -30,6 +31,8 @@ export function OccurrenceCalendar({
   getStatusMap,
   onLogDate,
   namespace = "treatments",
+  notedDates,
+  onOpenJournal,
 }: OccurrenceCalendarProps) {
   const { t } = useTranslation();
   const dateLocale = useDateLocale();
@@ -109,11 +112,17 @@ export function OccurrenceCalendar({
       const dateStr = format(props.day, "yyyy-MM-dd");
       const status = statusMap[dateStr];
       const cfg = status !== undefined ? STATUS_CONFIG[status] : undefined;
+      const hasNote = notedDates?.has(dateStr) === true;
       const dayLabel = format(props.day, "PP", { locale: dateLocale });
-      const ariaLabel = status !== undefined ? `${dayLabel}, ${statusLabel(status)}` : dayLabel;
+      const ariaLabel = [
+        dayLabel,
+        ...(status !== undefined ? [statusLabel(status)] : []),
+        ...(hasNote ? [t("journal.noteMarker")] : []),
+      ].join(", ");
       return (
         <Box sx={{ position: "relative", borderRadius: "50%", bgcolor: cfg?.bg ?? "transparent" }}>
           <PickerDay {...props} aria-label={ariaLabel} />
+          {hasNote && <NoteDot />}
           {cfg !== undefined && (
             <Box
               aria-hidden="true"
@@ -125,7 +134,7 @@ export function OccurrenceCalendar({
         </Box>
       );
     },
-    [statusMap, statusLabel, dateLocale],
+    [statusMap, statusLabel, dateLocale, notedDates, t],
   );
 
   const statusDialog = (
@@ -168,6 +177,20 @@ export function OccurrenceCalendar({
               </Button>
             );
           })}
+          {onOpenJournal && (
+            <Button
+              fullWidth
+              onClick={() => {
+                if (!dialogDate) return;
+                const dateStr = format(dialogDate, "yyyy-MM-dd");
+                setDialogDate(null);
+                onOpenJournal(dateStr);
+              }}
+              sx={{ minHeight: 44 }}
+            >
+              {t("journal.dayEntry")}
+            </Button>
+          )}
         </Box>
       </DialogContent>
       <DialogActions>
@@ -201,7 +224,11 @@ export function OccurrenceCalendar({
                   handleDaySelect(date);
                 }}
                 disabled={!onLogDate}
-                aria-label={`${formattedDate}, ${label}`}
+                aria-label={[
+                  formattedDate,
+                  label,
+                  ...(notedDates?.has(dateStr) ? [t("journal.noteMarker")] : []),
+                ].join(", ")}
                 sx={{
                   display: "flex",
                   alignItems: "center",
@@ -215,7 +242,14 @@ export function OccurrenceCalendar({
                   "&:hover": onLogDate ? { opacity: 0.75 } : {},
                 }}
               >
-                <Typography variant="body2">{formattedDate}</Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Typography variant="body2">{formattedDate}</Typography>
+                  {notedDates?.has(dateStr) && (
+                    <Typography variant="caption" color="text.secondary">
+                      {t("journal.noteMarker")}
+                    </Typography>
+                  )}
+                </Box>
                 {cfg !== undefined && (
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                     <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: cfg.color }} />

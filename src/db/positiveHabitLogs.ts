@@ -68,6 +68,22 @@ export function upsertPositiveHabitLogForDate(
     );
     const rows = (result.values ?? []) as PositiveHabitLogRow[];
     if (!rows[0]) throw new Error("Failed to upsert positive habit log");
+    // Motivations belong to a done day, obstacles to a missed one: a status change drops the
+    // tags that no longer fit.
+    if (status !== "taken") {
+      await db.run(
+        "DELETE FROM positive_habit_motivations WHERE positive_habit_log_id = ?",
+        [rows[0].id],
+        false,
+      );
+    }
+    if (status !== "missed") {
+      await db.run(
+        "DELETE FROM positive_habit_obstacles WHERE positive_habit_log_id = ?",
+        [rows[0].id],
+        false,
+      );
+    }
     return rowToPositiveHabitLog(rows[0]);
   });
 }

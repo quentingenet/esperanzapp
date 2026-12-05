@@ -13,15 +13,18 @@ import { RelapseDialog } from "./RelapseDialog";
 import { HabitMilestoneTab } from "./HabitMilestoneTab";
 import { HabitHistoryTab } from "./HabitHistoryTab";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { JournalSheet } from "@/components/journal";
 const HabitStatsTab = lazy(() =>
   import("./HabitStatsTab").then((m) => ({ default: m.HabitStatsTab })),
 );
-import { useHabitLogs } from "@/hooks";
+import { useHabitLogs, useJournal } from "@/hooks";
 import { logError } from "@/utils/logger";
 import { toast } from "@/store/toastStore";
+import { journalOwnerKey, useJournalStore } from "@/store/journalStore";
 import { mergeRelapseRestart } from "@/utils/habitLogUtils";
 import { compareEventDates } from "@/utils/dates";
-import type { Habit, HabitLog, HabitStats } from "@/types";
+import { relapseJournalTarget } from "@/utils/journal";
+import type { Habit, HabitLog, HabitStats, JournalTarget } from "@/types";
 
 export interface HistoryEntry extends HabitLog {
   displayKey?: string;
@@ -56,9 +59,21 @@ export function HabitDetailModal({
   const [logsVersion, setLogsVersion] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<HistoryEntry | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const { loadOwnerJournal, loadCustomTags } = useJournal();
+  const journal = useJournalStore((s) => s.owners[journalOwnerKey("habit", habit.id)]);
+  const [journalTarget, setJournalTarget] = useState<JournalTarget | null>(null);
 
+  // logsVersion: a deleted relapse takes its triggers with it.
   useEffect(() => {
-    void logsVersion; // reload after a deletion
+    void Promise.all([loadOwnerJournal("habit", habit.id), loadCustomTags("trigger")]).catch(
+      (e: unknown) => {
+        logError("HabitDetailModal.loadJournal", e);
+      },
+    );
+  }, [habit.id, loadOwnerJournal, loadCustomTags, logsVersion]);
+
+  // logsVersion: reload after a deletion.
+  useEffect(() => {
     const guard = { cancelled: false };
     void getLogsByHabit(habit.id)
       .then((logs) => {
@@ -165,10 +180,26 @@ export function HabitDetailModal({
 
         <DialogContent sx={{ px: 2, py: 1.5, flex: 1, overflowY: "auto" }}>
           {tab === 0 && <HabitMilestoneTab stats={stats} userName={userName} />}
-          {tab === 1 && <HabitHistoryTab logs={mergedLogs} onDeleteRelapse={setDeleteTarget} />}
+          {tab === 1 && (
+            <HabitHistoryTab
+              logs={mergedLogs}
+              onDeleteRelapse={setDeleteTarget}
+              journal={{
+                startDate: habit.startDate,
+                notedDates: new Set(Object.keys(journal?.notes ?? {})),
+                relapseTags: journal?.entryTags ?? {},
+                onOpenDay: (date) => {
+                  setJournalTarget({ owner: "habit", ownerId: habit.id, date, entry: null });
+                },
+                onEditRelapse: (entry) => {
+                  setJournalTarget(relapseJournalTarget(habit.id, entry.id, entry.eventDate));
+                },
+              }}
+            />
+          )}
           {tab === 2 && (
             <Suspense fallback={null}>
-              <HabitStatsTab stats={stats} habit={habit} />
+              <HabitStatsTab stats={stats} habit={habit} relapseTags={journal?.entryTags ?? {}} />
             </Suspense>
           )}
         </DialogContent>
@@ -186,6 +217,13 @@ export function HabitDetailModal({
         }}
         onCancel={() => {
           setRelapseOpen(false);
+        }}
+      />
+
+      <JournalSheet
+        target={journalTarget}
+        onClose={() => {
+          setJournalTarget(null);
         }}
       />
 

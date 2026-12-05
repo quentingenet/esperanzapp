@@ -5,6 +5,10 @@ import {
   getAllTreatmentLogs,
   getAllPositiveHabits,
   getAllPositiveHabitLogs,
+  getAllDayNotes,
+  getAllCustomTags,
+  getAllEntryTags,
+  insertJournalData,
   runInTransaction,
   clearAllData,
 } from "@/db";
@@ -22,6 +26,7 @@ import {
   CorruptFileError,
   UnsupportedExportVersionError,
 } from "../utils/exportSerialization";
+import { findJournalInconsistency } from "../utils/journalSerialization";
 import { shareFile, saveToFolder } from "./shareService";
 import type { ShareOutcome, SaveOutcome } from "./shareService";
 import { POSITIVE_GRADES } from "@/utils/positiveGrades";
@@ -55,9 +60,9 @@ export class ImportStorageError extends Error {
 }
 
 async function buildPayload() {
-  // runInTransaction issues BEGIN TRANSACTION so all six reads share a consistent
+  // runInTransaction issues BEGIN TRANSACTION so all reads share a consistent
   // snapshot: a concurrent write cannot interleave between them.
-  // Reads are sequential, not Promise.all: all six ultimately call db.query() on the same
+  // Reads are sequential, not Promise.all: all ultimately call db.query() on the same
   // single SQLiteDBConnection, and firing them concurrently against one native bridge
   // connection is unverified territory - sequential awaits cost nothing measurable for a
   // local export and remove any doubt about interleaved native calls.
@@ -68,6 +73,14 @@ async function buildPayload() {
     const treatmentLogs = await getAllTreatmentLogs();
     const positiveHabits = await getAllPositiveHabits();
     const positiveHabitLogs = await getAllPositiveHabitLogs();
+    const journal = {
+      habitNotes: await getAllDayNotes("habit"),
+      positiveHabitNotes: await getAllDayNotes("positiveHabit"),
+      customTags: await getAllCustomTags(),
+      relapseTriggers: await getAllEntryTags("trigger"),
+      positiveHabitMotivations: await getAllEntryTags("motivation"),
+      positiveHabitObstacles: await getAllEntryTags("obstacle"),
+    };
     return buildExportPayload(
       habits,
       habitLogs,
@@ -76,6 +89,7 @@ async function buildPayload() {
       new Date().toISOString(),
       positiveHabits,
       positiveHabitLogs,
+      journal,
     );
   });
 }
@@ -185,6 +199,8 @@ function validateNoOrphans(payload: ReturnType<typeof parseExportPayload>): void
       );
     positiveHabitLogKeys.add(key);
   }
+  const journalProblem = findJournalInconsistency(payload);
+  if (journalProblem) throw new InconsistentImportDataError(`import: ${journalProblem}`);
 }
 
 async function importPayload(payload: ReturnType<typeof parseExportPayload>): Promise<void> {
@@ -277,6 +293,7 @@ async function importPayload(payload: ReturnType<typeof parseExportPayload>): Pr
           false,
         );
       }
+      await insertJournalData(db, payload);
       // Backfill "already notified" milestone bookkeeping from the imported taken counts.
       // This bookkeeping is derived/technical state, not part of the export payload itself,
       // but reconstructing it here prevents a threshold already reached before export from

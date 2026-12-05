@@ -1,4 +1,5 @@
 import type React from "react";
+import type { NoteOwner, TagKind, TagSelection } from "@/utils/journal";
 
 export type EventType = "start" | "relapse";
 export type Frequency = "daily" | "weekly" | "monthly";
@@ -24,6 +25,57 @@ export interface HabitLog {
   habitId: string;
   eventType: EventType;
   eventDate: string;
+}
+
+// One free-text note per (habit or positive habit, local calendar day).
+export interface DayNote {
+  id: string;
+  ownerId: string;
+  date: string;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// A word the user added to their personal list. Archived words leave the suggestions but stay
+// attached to the entries that already use them.
+export interface CustomTag {
+  id: string;
+  kind: TagKind;
+  label: string;
+  archived: boolean;
+  createdAt: string;
+}
+
+// A tag attached to a journal entry: a relapse (trigger), a "taken" positive habit log
+// (motivation) or a "missed" one (obstacle). The entry id is the habit log id.
+export interface EntryTag {
+  entryId: string;
+  tag: TagSelection;
+}
+
+// Every journal row, as exported and imported.
+export interface JournalData {
+  habitNotes: DayNote[];
+  positiveHabitNotes: DayNote[];
+  customTags: CustomTag[];
+  relapseTriggers: EntryTag[];
+  positiveHabitMotivations: EntryTag[];
+  positiveHabitObstacles: EntryTag[];
+}
+
+// What a journal sheet edits: the owner's note for one day and, for a relapse or a "taken"
+// positive habit log, its tags.
+export interface JournalTarget {
+  owner: NoteOwner;
+  ownerId: string;
+  date: string;
+  entry: { kind: TagKind; id: string } | null;
+}
+
+export interface JournalDraft {
+  tags: TagSelection[];
+  note: string;
 }
 
 export interface HabitStats {
@@ -222,6 +274,10 @@ export interface OccurrenceCalendarProps {
   onLogDate?: (date: string, status: TreatmentStatus) => Promise<void>;
   // i18n key prefix for status labels — see TreatmentLogButtonProps.namespace.
   namespace?: "treatments" | "positiveHabits";
+  // Days with a journal note, marked on the calendar.
+  notedDates?: ReadonlySet<string>;
+  // When set, the day dialog offers to open the day's journal (note and motivations).
+  onOpenJournal?: (date: string) => void;
 }
 
 export type PositiveHabitTypeId =

@@ -8,3 +8,7 @@ export * from "./positiveHabits";
 export * from "./positiveHabitLogs";
 export * from "./onboarding";
 export * from "./sortOrder";
+export * from "./dayNotes";
+export * from "./customTags";
+export * from "./journal";
+export { JournalInputError } from "./journalTables";
