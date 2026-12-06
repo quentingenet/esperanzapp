@@ -17,6 +17,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { Capacitor } from "@capacitor/core";
 import { useNotifications, NOTIF_DOMAIN_OFFSET, getNotificationId } from "@/hooks/useNotifications";
 import { checkAndNotifyPositiveMilestone } from "@/utils/buildMilestoneNotifications";
+import { hasNotifiedMilestone, markMilestoneNotified } from "@/db";
 import type { PositiveHabit, Treatment } from "@/types";
 
 vi.mock("@/db", () => ({
@@ -149,10 +150,22 @@ describe("Scenario: positive-habit milestone notifications fire only at POSITIVE
     vi.clearAllMocks();
   });
 
-  it("fires exactly at counts 1, 3 and 7 across a realistic check-in sequence, and nowhere else", async () => {
-    // Simulates 8 consecutive "taken" logs, as BuildHabitsTab would trigger one at a time.
-    for (let count = 1; count <= 8; count++) {
-      await checkAndNotifyPositiveMilestone(positiveHabit, count);
+  it("fires exactly at streaks 1, 3 and 7 across a realistic check-in sequence, and nowhere else", async () => {
+    // Simulates 8 consecutive "taken" days, as BuildHabitsTab would trigger one at a time.
+    // hasNotifiedMilestone is backed by an in-memory set, like the real table.
+    const notified = new Set<number>();
+    vi.mocked(hasNotifiedMilestone).mockImplementation((_id, t) =>
+      Promise.resolve(notified.has(t)),
+    );
+    vi.mocked(markMilestoneNotified).mockImplementation((_id, t) => {
+      notified.add(t);
+      return Promise.resolve();
+    });
+    for (let streak = 1; streak <= 8; streak++) {
+      await checkAndNotifyPositiveMilestone(positiveHabit, {
+        longest: streak,
+        legacyUnlockedThreshold: 0,
+      });
     }
     const firedTitles = vi
       .mocked(LocalNotifications.schedule)

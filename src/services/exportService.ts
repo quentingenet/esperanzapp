@@ -30,6 +30,8 @@ import { findJournalInconsistency } from "../utils/journalSerialization";
 import { shareFile, saveToFolder } from "./shareService";
 import type { ShareOutcome, SaveOutcome } from "./shareService";
 import { POSITIVE_GRADES } from "@/utils/positiveGrades";
+import { computePositiveStreak } from "@/utils/positiveStreak";
+import { todayLocalDate } from "@/utils/dates";
 
 export class InvalidImportFileError extends Error {
   constructor(cause?: unknown) {
@@ -267,7 +269,7 @@ async function importPayload(payload: ReturnType<typeof parseExportPayload>): Pr
       }
       for (const [index, h] of payload.positiveHabits.entries()) {
         await db.run(
-          "INSERT INTO positive_habits (id, label, icon, color, bg_color, frequency, reminder_time, reminder_enabled, reminder_day, created_at, sort_index, is_custom) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO positive_habits (id, label, icon, color, bg_color, frequency, reminder_time, reminder_enabled, reminder_day, created_at, sort_index, is_custom, legacy_unlocked_threshold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
           [
             h.id,
             h.label,
@@ -281,6 +283,7 @@ async function importPayload(payload: ReturnType<typeof parseExportPayload>): Pr
             h.createdAt,
             index,
             h.isCustom === false ? 0 : 1,
+            h.legacyUnlockedThreshold ?? 0,
           ],
           false,
         );
@@ -294,20 +297,19 @@ async function importPayload(payload: ReturnType<typeof parseExportPayload>): Pr
         );
       }
       await insertJournalData(db, payload);
-      // Backfill "already notified" milestone bookkeeping from the imported taken counts.
+      // Backfill "already notified" milestone bookkeeping from the imported record streaks.
       // This bookkeeping is derived/technical state, not part of the export payload itself,
       // but reconstructing it here prevents a threshold already reached before export from
-      // firing again after a post-import taken → missed → taken toggle.
-      const takenCounts = new Map<string, number>();
-      for (const phl of payload.positiveHabitLogs) {
-        if (phl.status !== "taken") continue;
-        takenCounts.set(phl.positiveHabitId, (takenCounts.get(phl.positiveHabitId) ?? 0) + 1);
-      }
-      for (const [positiveHabitId, count] of takenCounts) {
-        for (const grade of POSITIVE_GRADES.filter((g) => g.threshold <= count)) {
+      // firing again after the streak is rebuilt post-import. Grandfathered (legacy)
+      // thresholds need no row: checkAndNotifyPositiveMilestone never announces them.
+      const today = todayLocalDate();
+      for (const h of payload.positiveHabits) {
+        const logs = payload.positiveHabitLogs.filter((l) => l.positiveHabitId === h.id);
+        const { longest } = computePositiveStreak(h, logs, today);
+        for (const grade of POSITIVE_GRADES.filter((g) => g.threshold <= longest)) {
           await db.run(
             "INSERT OR IGNORE INTO positive_habit_milestone_notifications (positive_habit_id, threshold) VALUES (?, ?)",
-            [positiveHabitId, grade.threshold],
+            [h.id, grade.threshold],
             false,
           );
         }

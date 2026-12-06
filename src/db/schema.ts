@@ -1,5 +1,6 @@
 import type { SQLiteDBConnection } from "@capacitor-community/sqlite";
 import { logError } from "@/utils/logger";
+import { legacyThresholdFromTakenCount } from "@/utils/positiveStreak";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -281,6 +282,28 @@ export async function runSchema(db: SQLiteDBConnection): Promise<void> {
       );
     }
     await markApplied(db, "is_custom_positive_habits");
+  }
+
+  // v1.5.3: positive-habit milestones switched from cumulative completions to consecutive
+  // successes. Freeze, once, the level each existing habit had reached under the old rules so
+  // an upgrade never takes a badge back. Habits created afterwards keep the default 0.
+  if (!(await isApplied(db, "legacy_unlocked_threshold_positive_habits"))) {
+    if (!(await columnExists(db, "positive_habits", "legacy_unlocked_threshold"))) {
+      await db.execute(
+        "ALTER TABLE positive_habits ADD COLUMN legacy_unlocked_threshold INTEGER NOT NULL DEFAULT 0",
+      );
+    }
+    const counts = await db.query(
+      "SELECT positive_habit_id AS id, COUNT(*) AS count FROM positive_habit_logs WHERE status = 'taken' GROUP BY positive_habit_id",
+    );
+    for (const row of (counts.values ?? []) as { id: number; count: number }[]) {
+      await db.run(
+        "UPDATE positive_habits SET legacy_unlocked_threshold = ? WHERE id = ?",
+        [legacyThresholdFromTakenCount(row.count), row.id],
+        false,
+      );
+    }
+    await markApplied(db, "legacy_unlocked_threshold_positive_habits");
   }
 
   if (!(await isApplied(db, "treatments_reminder_day_check"))) {

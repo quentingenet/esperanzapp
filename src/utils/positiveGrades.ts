@@ -1,8 +1,9 @@
 import type { Grade } from "@/types";
 
-// Count-based (cumulative "taken" completions), not day-based: a positive habit tracked
-// weekly/monthly has no meaningful "streak of days" and a missed day should never erase
-// progress — consistent with the app's "those days counted, start again" philosophy.
+// Count-based on consecutive successes (see positiveStreak.ts), not on calendar days: a
+// positive habit can be weekly/monthly, so a threshold is a number of occurrences in a row.
+// A badge, once unlocked, stays unlocked: it is driven by the record streak (plus the level
+// grandfathered from the old cumulative rules), and the goal is to beat it, not to keep it.
 // Reuses the shared Grade type and the generalized getGrade/getNextGrade/getProgressToNext
 // from grades.ts (pass this array explicitly instead of relying on the GRADES default).
 export const POSITIVE_GRADES: [Grade, ...Grade[]] = [

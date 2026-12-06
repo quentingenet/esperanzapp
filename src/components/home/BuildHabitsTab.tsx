@@ -53,7 +53,7 @@ export function BuildHabitsTab() {
     reorderPositiveHabits,
     savePositiveHabitsOrder,
   } = usePositiveHabits();
-  const { logStatusForDate, getLogsByDate, getTakenCount } = usePositiveHabitLogs();
+  const { logStatusForDate, getLogsByDate, getStreakStats } = usePositiveHabitLogs();
   const { getPositiveHabitStatusMap } = useCalendar();
   const { scheduleReminder, cancelReminder, requestPermission, openExactAlarmSettings } =
     useNotifications();
@@ -155,8 +155,8 @@ export function BuildHabitsTab() {
 
   const notifyIfMilestone = (positiveHabit: PositiveHabit, status: TreatmentStatus) => {
     if (status !== "taken") return;
-    void getTakenCount(positiveHabit.id)
-      .then((count) => checkAndNotifyPositiveMilestone(positiveHabit, count))
+    void getStreakStats(positiveHabit)
+      .then((stats) => checkAndNotifyPositiveMilestone(positiveHabit, stats))
       .catch((e: unknown) => {
         logError("BuildHabitsTab.notifyIfMilestone", e);
       });

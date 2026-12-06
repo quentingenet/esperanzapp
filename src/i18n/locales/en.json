@@ -532,8 +532,9 @@
     "unlockedBuild": "Unlocked!",
     "daysNeeded_one": "{{count}} day to go",
     "daysNeeded_other": "{{count}} days to go",
-    "countNeeded_one": "{{count}} more time to go",
-    "countNeeded_other": "{{count}} more times to go",
+    "streakNeeded_one": "{{count}} more in a row to go",
+    "streakNeeded_other": "{{count}} more in a row to go",
+    "streakSummary": "Current streak: {{current}} · Record: {{longest}}",
     "noHabits": "No habits to track",
     "noPositiveHabits": "No habits to track"
   },

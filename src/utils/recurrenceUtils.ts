@@ -1,13 +1,15 @@
 import { isAfter, isBefore, parseISO, startOfDay, subDays, subMonths, subWeeks } from "date-fns";
 import type { Frequency } from "@/types";
 
-// Pure and entity-agnostic: used by OccurrenceCalendar for both treatments and positive habits.
+// Pure and entity-agnostic: used by OccurrenceCalendar for both treatments and positive habits,
+// and by the positive-habit streak computation. `now` is injectable for determinism.
 export function getPastOccurrences(
   frequency: Frequency,
   reminderDay: number | null,
   createdAt: string,
+  now: Date = new Date(),
 ): Date[] {
-  const today = startOfDay(new Date());
+  const today = startOfDay(now);
   const created = startOfDay(parseISO(createdAt.slice(0, 10)));
   const result: Date[] = [];
   if (isNaN(created.getTime())) return result;

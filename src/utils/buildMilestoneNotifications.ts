@@ -9,28 +9,34 @@ import {
 import { hasNotifiedMilestone, markMilestoneNotified } from "@/db";
 import { POSITIVE_GRADES } from "./positiveGrades";
 import { toNotificationExtra } from "./notificationDeepLink";
-import type { PositiveHabit } from "@/types";
+import type { Grade, PositiveHabit } from "@/types";
+import type { PositiveStreakStats } from "./positiveStreak";
 
 // Reactive, not pre-scheduled: unlike GRADES (streak days, predictable calendar dates ahead
-// of time), a positive-habit milestone ("50th completion") depends on actual check-ins and
-// can't be scheduled in advance. Fired immediately the moment a "taken" log pushes the
-// cumulative count onto a POSITIVE_GRADES threshold. This intentionally does not reuse the
-// pre-scheduling machinery in milestoneNotifications.ts (orphan purge, 12-month renewal) —
-// there is nothing pending to purge or renew for a one-shot fired at the moment it happens.
+// of time), a positive-habit milestone ("7 times in a row") depends on actual check-ins and
+// can't be scheduled in advance. Fired immediately when a log pushes the record streak past a
+// POSITIVE_GRADES threshold. This intentionally does not reuse the pre-scheduling machinery
+// in milestoneNotifications.ts (orphan purge, 12-month renewal) — there is nothing pending to
+// purge or renew for a one-shot fired at the moment it happens.
 export async function checkAndNotifyPositiveMilestone(
   positiveHabit: PositiveHabit,
-  newTakenCount: number,
+  stats: Pick<PositiveStreakStats, "longest" | "legacyUnlockedThreshold">,
 ): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
-  const gradeEntry = POSITIVE_GRADES.map((grade, index) => ({ grade, index })).find(
-    (e) => e.grade.threshold === newTakenCount,
-  );
-  if (!gradeEntry) return;
-  const { grade, index: gradeIndex } = gradeEntry;
-
-  // Toggling a day's status off and back on (taken → missed → taken) can make the cumulative
-  // count cross the same threshold more than once; only notify the first time it's reached.
-  if (await hasNotifiedMilestone(positiveHabit.id, grade.threshold)) return;
+  // Grandfathered badges (legacy cumulative rules) were already earned: never re-announce
+  // them. Filling a past gap can merge two runs and jump over several thresholds at once
+  // (3 → 7), so every reached threshold is considered, not only an exact match.
+  const candidates: { grade: Grade; index: number }[] = [];
+  for (const [index, grade] of POSITIVE_GRADES.entries()) {
+    if (grade.threshold > stats.longest || grade.threshold <= stats.legacyUnlockedThreshold)
+      continue;
+    // A streak can be broken and rebuilt past the same threshold: only notify the first time.
+    if (await hasNotifiedMilestone(positiveHabit.id, grade.threshold)) continue;
+    candidates.push({ grade, index });
+  }
+  const highest = candidates[candidates.length - 1];
+  if (!highest) return;
+  const { grade, index: gradeIndex } = highest;
 
   const { display } = await LocalNotifications.checkPermissions().catch(() => ({
     display: "denied" as const,
@@ -62,5 +68,8 @@ export async function checkAndNotifyPositiveMilestone(
     // still get a chance to fire it.
     return;
   }
-  await markMilestoneNotified(positiveHabit.id, grade.threshold);
+  // Lower thresholds jumped over in the same step are covered by this one celebration.
+  for (const candidate of candidates) {
+    await markMilestoneNotified(positiveHabit.id, candidate.grade.threshold);
+  }
 }

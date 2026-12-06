@@ -14,15 +14,16 @@ import { COLORS } from "@/theme/tokens";
 import { logError } from "@/utils/logger";
 import { getGrade } from "@/utils/grades";
 import { POSITIVE_GRADES } from "@/utils/positiveGrades";
+import type { PositiveStreakStats } from "@/utils/positiveStreak";
 
 const CHEVRON_DOWN = "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z";
 
 export function BuildMilestonesTab() {
   const { t } = useTranslation();
   const { positiveHabits, loadPositiveHabits, loading: habitsLoading } = usePositiveHabits();
-  const { getTakenCount } = usePositiveHabitLogs();
+  const { getStreakStats } = usePositiveHabitLogs();
   const userName = useOnboardingStore((s) => s.userName);
-  const [countsMap, setCountsMap] = useState<Partial<Record<string, number>>>({});
+  const [statsMap, setStatsMap] = useState<Partial<Record<string, PositiveStreakStats>>>({});
 
   useEffect(() => {
     void loadPositiveHabits();
@@ -30,17 +31,17 @@ export function BuildMilestonesTab() {
 
   useEffect(() => {
     const guard = { cancelled: false };
-    void Promise.all(positiveHabits.map(async (h) => [h.id, await getTakenCount(h.id)] as const))
+    void Promise.all(positiveHabits.map(async (h) => [h.id, await getStreakStats(h)] as const))
       .then((entries) => {
-        if (!guard.cancelled) setCountsMap(Object.fromEntries(entries));
+        if (!guard.cancelled) setStatsMap(Object.fromEntries(entries));
       })
       .catch((e: unknown) => {
-        logError("BuildMilestonesTab.getTakenCounts", e);
+        logError("BuildMilestonesTab.getStreakStats", e);
       });
     return () => {
       guard.cancelled = true;
     };
-  }, [positiveHabits, getTakenCount]);
+  }, [positiveHabits, getStreakStats]);
 
   return (
     <Box sx={{ pb: "calc(96px + max(env(safe-area-inset-bottom), 28px))" }}>
@@ -49,8 +50,8 @@ export function BuildMilestonesTab() {
           <EmptyState emoji="🏆" message={t("milestones.noPositiveHabits")} />
         )}
         {positiveHabits.map((habit, index) => {
-          const count = countsMap[habit.id];
-          const grade = getGrade(count ?? 0, POSITIVE_GRADES);
+          const stats = statsMap[habit.id];
+          const grade = getGrade(stats?.unlockedValue ?? 0, POSITIVE_GRADES);
           return (
             <Accordion
               key={habit.id}
@@ -107,8 +108,8 @@ export function BuildMilestonesTab() {
                 </Box>
               </AccordionSummary>
               <AccordionDetails sx={{ px: 2, pt: 0, pb: 2 }}>
-                {count !== undefined ? (
-                  <PositiveHabitMilestoneTab takenCount={count} userName={userName} />
+                {stats !== undefined ? (
+                  <PositiveHabitMilestoneTab stats={stats} userName={userName} />
                 ) : (
                   <Typography variant="caption" color="text.secondary">
                     {t("common.loading")}

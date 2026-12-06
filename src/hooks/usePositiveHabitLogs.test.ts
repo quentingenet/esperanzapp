@@ -4,14 +4,14 @@ import { usePositiveHabitLogs } from "./usePositiveHabitLogs";
 import {
   upsertPositiveHabitLogForDate,
   getPositiveHabitLogsByDate,
-  getPositiveHabitTakenCount,
+  getPositiveHabitLogsByPositiveHabitId,
 } from "@/db";
-import type { PositiveHabitLog } from "@/types";
+import type { PositiveHabit, PositiveHabitLog } from "@/types";
 
 vi.mock("@/db", () => ({
   upsertPositiveHabitLogForDate: vi.fn(),
   getPositiveHabitLogsByDate: vi.fn(),
-  getPositiveHabitTakenCount: vi.fn(),
+  getPositiveHabitLogsByPositiveHabitId: vi.fn(),
 }));
 
 const log: PositiveHabitLog = {
@@ -68,14 +68,42 @@ describe("usePositiveHabitLogs", () => {
     expect(logs).toEqual([]);
   });
 
-  it("getTakenCount fetches the cumulative taken count", async () => {
-    vi.mocked(getPositiveHabitTakenCount).mockResolvedValueOnce(5);
-    const { result } = renderHook(() => usePositiveHabitLogs());
-    let count: number | undefined;
-    await act(async () => {
-      count = await result.current.getTakenCount("1");
+  it("getStreakStats computes consecutive successes from the habit's logs", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2024, 0, 5, 12, 0));
+    const habit: PositiveHabit = {
+      id: "1",
+      label: "Run",
+      icon: "M",
+      color: "#000000",
+      bgColor: "#ffffff",
+      frequency: "daily",
+      reminderTime: "08:00",
+      reminderEnabled: false,
+      reminderDay: null,
+      createdAt: "2024-01-01T08:00:00.000Z",
+      legacyUnlockedThreshold: 3,
+    };
+    const log = (id: string, day: string, status: PositiveHabitLog["status"]) => ({
+      id,
+      positiveHabitId: "1",
+      scheduledAt: day,
+      status,
     });
-    expect(getPositiveHabitTakenCount).toHaveBeenCalledWith("1");
-    expect(count).toBe(5);
+    vi.mocked(getPositiveHabitLogsByPositiveHabitId).mockResolvedValueOnce([
+      log("1", "2024-01-01", "taken"),
+      log("2", "2024-01-02", "missed"),
+      log("3", "2024-01-03", "taken"),
+      log("4", "2024-01-04", "taken"),
+    ]);
+    const { result } = renderHook(() => usePositiveHabitLogs());
+    let stats: Awaited<ReturnType<typeof result.current.getStreakStats>> | undefined;
+    await act(async () => {
+      stats = await result.current.getStreakStats(habit);
+    });
+    vi.useRealTimers();
+    expect(getPositiveHabitLogsByPositiveHabitId).toHaveBeenCalledWith("1");
+    // Today (Jan 5) is still open: it doesn't break the 2-day run.
+    expect(stats).toEqual({ current: 2, longest: 2, legacyUnlockedThreshold: 3, unlockedValue: 3 });
   });
 });

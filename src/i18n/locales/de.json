@@ -532,8 +532,9 @@
     "unlockedBuild": "Freigeschaltet!",
     "daysNeeded_one": "Noch {{count}} Tag",
     "daysNeeded_other": "Noch {{count}} Tage",
-    "countNeeded_one": "Noch {{count}} Mal",
-    "countNeeded_other": "Noch {{count}} Mal",
+    "streakNeeded_one": "Noch {{count}} Mal in Folge",
+    "streakNeeded_other": "Noch {{count}} Mal in Folge",
+    "streakSummary": "Aktuelle Serie: {{current}} · Rekord: {{longest}}",
     "noHabits": "Keine Gewohnheiten",
     "noPositiveHabits": "Keine Gewohnheiten"
   },

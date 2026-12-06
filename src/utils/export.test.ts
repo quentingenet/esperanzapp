@@ -411,11 +411,11 @@ describe("parseExportPayload", () => {
       [],
       [],
       "2024-01-01T00:00:00.000Z",
-      [mockPositiveHabit],
+      [{ ...mockPositiveHabit, legacyUnlockedThreshold: 0 }],
       [mockPositiveHabitLog],
     );
     const parsed = parseExportPayload(JSON.stringify(payload));
-    expect(parsed.positiveHabits).toEqual([mockPositiveHabit]);
+    expect(parsed.positiveHabits).toEqual([{ ...mockPositiveHabit, legacyUnlockedThreshold: 0 }]);
     expect(parsed.positiveHabitLogs).toEqual([mockPositiveHabitLog]);
   });
 
@@ -1710,5 +1710,102 @@ describe("encryption: full round-trip through importFromJSON", () => {
     });
     const file = new File([corrupted], "export.json", { type: "application/json" });
     await expect(importFromJSON(file, "any-password")).rejects.toBeInstanceOf(CorruptFileError);
+  });
+});
+
+// v1.5.3 switched positive-habit milestones from cumulative completions to consecutive
+// successes. A file exported before carries no legacyUnlockedThreshold: its badges must be
+// rebuilt from its cumulative taken count, so importing an old backup never loses a badge.
+describe("legacy positive-habit milestones on import", () => {
+  // 7 successes, never more than 2 in a row: Roots (7) under the old rules, 2 as a streak.
+  const scattered: PositiveHabitLog[] = [
+    "2024-01-01",
+    "2024-01-02",
+    "2024-01-04",
+    "2024-01-05",
+    "2024-01-07",
+    "2024-01-08",
+    "2024-01-10",
+  ].map((day, i) => ({
+    id: String(i + 1),
+    positiveHabitId: "1",
+    scheduledAt: day,
+    status: "taken",
+  }));
+  const missed: PositiveHabitLog = {
+    id: "99",
+    positiveHabitId: "1",
+    scheduledAt: "2024-01-03",
+    status: "missed",
+  };
+
+  it("JSON from before v1.5.3: rebuilds the badge level from the cumulative taken count", () => {
+    const old = buildExportPayload(
+      [],
+      [],
+      [],
+      [],
+      null,
+      [mockPositiveHabit],
+      [...scattered, missed],
+    );
+    const parsed = parseExportPayload(JSON.stringify(old));
+    expect(parsed.positiveHabits[0]?.legacyUnlockedThreshold).toBe(7);
+  });
+
+  it("JSON from before v1.5.3 with fewer than one success: no legacy badge", () => {
+    const old = buildExportPayload([], [], [], [], null, [mockPositiveHabit], [missed]);
+    expect(parseExportPayload(JSON.stringify(old)).positiveHabits[0]?.legacyUnlockedThreshold).toBe(
+      0,
+    );
+  });
+
+  it("JSON from v1.5.3+: keeps the stored level instead of recomputing it", () => {
+    const habit = { ...mockPositiveHabit, legacyUnlockedThreshold: 25 };
+    const payload = buildExportPayload([], [], [], [], null, [habit], [mockPositiveHabitLog]);
+    expect(
+      parseExportPayload(JSON.stringify(payload)).positiveHabits[0]?.legacyUnlockedThreshold,
+    ).toBe(25);
+  });
+
+  it("JSON from v1.5.3+: a stored 0 is not upgraded from the cumulative count", () => {
+    const habit = { ...mockPositiveHabit, legacyUnlockedThreshold: 0 };
+    const payload = buildExportPayload([], [], [], [], null, [habit], scattered);
+    expect(
+      parseExportPayload(JSON.stringify(payload)).positiveHabits[0]?.legacyUnlockedThreshold,
+    ).toBe(0);
+  });
+
+  it("JSON: rejects a legacyUnlockedThreshold that is not a milestone threshold", () => {
+    const habit = { ...mockPositiveHabit, legacyUnlockedThreshold: 8 };
+    const payload = buildExportPayload([], [], [], [], null, [habit], []);
+    expect(() => parseExportPayload(JSON.stringify(payload))).toThrow("legacyUnlockedThreshold");
+  });
+
+  it("CSV from before v1.5.3 (no legacy section): rebuilds the level from the taken count", () => {
+    const csv = payloadToCSV(
+      buildExportPayload([], [], [], [], null, [mockPositiveHabit], [...scattered, missed]),
+    );
+    const old = csv.replace(/\n\nPOSITIVE_HABIT_LEGACY_GRADES\n[^]*?(?=\n\n|$)/, "");
+    expect(old).not.toContain("POSITIVE_HABIT_LEGACY_GRADES");
+    expect(parseCSVPayload(old).positiveHabits[0]?.legacyUnlockedThreshold).toBe(7);
+  });
+
+  it("CSV from v1.5.3+: round-trips the stored level", () => {
+    const habit = { ...mockPositiveHabit, legacyUnlockedThreshold: 25 };
+    const csv = payloadToCSV(buildExportPayload([], [], [], [], null, [habit], scattered));
+    expect(csv).toContain(
+      "POSITIVE_HABIT_LEGACY_GRADES\npositiveHabitId,legacyUnlockedThreshold\n1,25",
+    );
+    expect(parseCSVPayload(csv).positiveHabits[0]?.legacyUnlockedThreshold).toBe(25);
+  });
+
+  it("CSV: rejects a legacy row pointing at an unknown positive habit", () => {
+    const habit = { ...mockPositiveHabit, legacyUnlockedThreshold: 3 };
+    const csv = payloadToCSV(buildExportPayload([], [], [], [], null, [habit], [])).replace(
+      "positiveHabitId,legacyUnlockedThreshold\n1,3",
+      "positiveHabitId,legacyUnlockedThreshold\n2,3",
+    );
+    expect(() => parseCSVPayload(csv)).toThrow("positiveHabitLegacyGrades");
   });
 });

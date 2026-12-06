@@ -79,7 +79,14 @@ describe("getAllPositiveHabits", () => {
     mockDb.query.mockResolvedValue({ values: [ROW] });
     const result = await getAllPositiveHabits();
     expect(result).toHaveLength(1);
-    expect(result[0]).toEqual(POSITIVE_HABIT);
+    // ROW predates the column (bare schema): a missing value reads as "no legacy badge".
+    expect(result[0]).toEqual({ ...POSITIVE_HABIT, legacyUnlockedThreshold: 0 });
+  });
+
+  it("maps legacy_unlocked_threshold (badges grandfathered from the cumulative rules)", async () => {
+    mockDb.query.mockResolvedValue({ values: [{ ...ROW, legacy_unlocked_threshold: 25 }] });
+    const result = await getAllPositiveHabits();
+    expect(result[0]?.legacyUnlockedThreshold).toBe(25);
   });
 });
 

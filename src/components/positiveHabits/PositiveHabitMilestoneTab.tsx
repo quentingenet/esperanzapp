@@ -4,26 +4,25 @@ import { useTranslation } from "react-i18next";
 import { GradeBadge } from "@/components/shared";
 import { getGrade } from "@/utils/grades";
 import { POSITIVE_GRADES } from "@/utils/positiveGrades";
+import type { PositiveStreakStats } from "@/utils/positiveStreak";
 
 interface PositiveHabitMilestoneTabProps {
-  takenCount: number;
+  stats: Pick<PositiveStreakStats, "current" | "longest" | "unlockedValue">;
   userName: string;
 }
 
 // Mirrors HabitMilestoneTab.tsx's shape, but count-based instead of date-based: a positive
 // habit's next milestone can't be pinned to a calendar date (it depends on future check-ins),
-// so this shows "N left" instead of "unlocked on <date>".
-export function PositiveHabitMilestoneTab({
-  takenCount,
-  userName,
-}: PositiveHabitMilestoneTabProps) {
+// so this shows "N more in a row" instead of "unlocked on <date>". Badges unlock on the record
+// streak and never lock again; what's left to the next one is counted from the current streak.
+export function PositiveHabitMilestoneTab({ stats, userName }: PositiveHabitMilestoneTabProps) {
   const { t } = useTranslation();
 
   return (
     <Box>
-      {takenCount >= 1 &&
+      {stats.unlockedValue >= 1 &&
         (() => {
-          const current = getGrade(takenCount, POSITIVE_GRADES);
+          const current = getGrade(stats.unlockedValue, POSITIVE_GRADES);
           return (
             <Box
               sx={{
@@ -40,9 +39,14 @@ export function PositiveHabitMilestoneTab({
             </Box>
           );
         })()}
+      {stats.longest >= 1 && (
+        <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+          {t("milestones.streakSummary", { current: stats.current, longest: stats.longest })}
+        </Typography>
+      )}
       {POSITIVE_GRADES.map((grade) => {
-        const unlocked = takenCount >= grade.threshold;
-        const countLeft = grade.threshold - takenCount;
+        const unlocked = stats.unlockedValue >= grade.threshold;
+        const countLeft = grade.threshold - stats.current;
         return (
           <Box
             key={grade.threshold}
@@ -70,7 +74,7 @@ export function PositiveHabitMilestoneTab({
               <Typography variant="caption" color="text.secondary">
                 {unlocked
                   ? t("milestones.unlockedBuild")
-                  : t("milestones.countNeeded", { count: countLeft })}
+                  : t("milestones.streakNeeded", { count: countLeft })}
               </Typography>
             </Box>
             {unlocked && <GradeBadge grade={grade} size="sm" />}

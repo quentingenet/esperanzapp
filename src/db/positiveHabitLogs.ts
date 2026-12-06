@@ -88,19 +88,9 @@ export function upsertPositiveHabitLogForDate(
   });
 }
 
-export function getPositiveHabitTakenCount(positiveHabitId: string): Promise<number> {
-  return withDb(async (db) => {
-    const result = await db.query(
-      "SELECT COUNT(*) AS count FROM positive_habit_logs WHERE positive_habit_id = ? AND status = 'taken'",
-      [positiveHabitId],
-    );
-    return (result.values?.[0] as { count?: number } | undefined)?.count ?? 0;
-  }, 0);
-}
-
-// Toggling a day's status off and back on (taken → missed → taken) makes the cumulative
-// taken count cross the same POSITIVE_GRADES threshold more than once. This table records
-// which thresholds have already fired a notification for a given habit so it only fires once.
+// A streak can be broken and rebuilt, crossing the same POSITIVE_GRADES threshold more than
+// once. This table records which thresholds have already fired a notification for a given
+// habit so each one only fires once.
 export function hasNotifiedMilestone(positiveHabitId: string, threshold: number): Promise<boolean> {
   return withDb(async (db) => {
     const result = await db.query(

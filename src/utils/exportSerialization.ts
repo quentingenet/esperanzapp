@@ -12,6 +12,8 @@ import type {
 } from "@/types";
 import { isEventTimestamp } from "./dates";
 import { isDate, isISODateTime, isPosIntStr } from "./validators";
+import { POSITIVE_GRADES } from "./positiveGrades";
+import { legacyThresholdFromTakenCount } from "./positiveStreak";
 import {
   emptyJournal,
   journalCSVSections,
@@ -225,6 +227,7 @@ function validatePositiveHabit(v: unknown): PositiveHabit {
       throw new Error("positiveHabits: monthly frequency must have reminderDay 0 or 1-28");
   }
   const isCustom = readIsCustom(h["isCustom"], "positiveHabits");
+  const legacy = h["legacyUnlockedThreshold"];
   return {
     id,
     label,
@@ -237,7 +240,40 @@ function validatePositiveHabit(v: unknown): PositiveHabit {
     reminderDay: day,
     createdAt,
     isCustom,
+    ...(legacy !== undefined && {
+      legacyUnlockedThreshold: readLegacyThreshold(legacy, "positiveHabits"),
+    }),
   };
+}
+
+// Positive-habit milestones count consecutive successes since v1.5.3; before, they counted
+// cumulative completions. legacyUnlockedThreshold freezes the level reached under the old
+// rules so no badge is ever lost. Exports made before v1.5.3 lack it (JSON field / CSV
+// section): they come from the cumulative era, so it is rebuilt from their taken counts.
+function readLegacyThreshold(v: unknown, context: string): number {
+  if (v !== 0 && !POSITIVE_GRADES.some((g) => g.threshold === v))
+    throw new Error(`${context}: legacyUnlockedThreshold must be 0 or a milestone threshold`);
+  return v as number;
+}
+
+function resolveLegacyThresholds(
+  positiveHabits: PositiveHabit[],
+  positiveHabitLogs: PositiveHabitLog[],
+): PositiveHabit[] {
+  if (positiveHabits.every((h) => h.legacyUnlockedThreshold !== undefined)) return positiveHabits;
+  const takenCounts = new Map<string, number>();
+  for (const l of positiveHabitLogs) {
+    if (l.status === "taken")
+      takenCounts.set(l.positiveHabitId, (takenCounts.get(l.positiveHabitId) ?? 0) + 1);
+  }
+  return positiveHabits.map((h) =>
+    h.legacyUnlockedThreshold !== undefined
+      ? h
+      : {
+          ...h,
+          legacyUnlockedThreshold: legacyThresholdFromTakenCount(takenCounts.get(h.id) ?? 0),
+        },
+  );
 }
 
 function validatePositiveHabitLog(v: unknown): PositiveHabitLog {
@@ -329,6 +365,9 @@ export function parseExportPayload(raw: string): ExportPayload {
   if (rawPositiveHabitLogs !== undefined && !Array.isArray(rawPositiveHabitLogs)) {
     throw new Error("Unsupported or invalid export format");
   }
+  const positiveHabitLogs = Array.isArray(rawPositiveHabitLogs)
+    ? rawPositiveHabitLogs.map((v) => validatePositiveHabitLog(v))
+    : [];
   return {
     version: EXPORT_VERSION,
     exportedAt: typeof rawExportedAt === "string" && rawExportedAt !== "" ? rawExportedAt : null,
@@ -336,12 +375,13 @@ export function parseExportPayload(raw: string): ExportPayload {
     habitLogs: (p["habitLogs"] as unknown[]).map((v) => validateHabitLog(v)),
     treatments: (p["treatments"] as unknown[]).map((v) => validateTreatment(v)),
     treatmentLogs: (p["treatmentLogs"] as unknown[]).map((v) => validateTreatmentLog(v)),
-    positiveHabits: Array.isArray(rawPositiveHabits)
-      ? rawPositiveHabits.map((v) => validatePositiveHabit(v))
-      : [],
-    positiveHabitLogs: Array.isArray(rawPositiveHabitLogs)
-      ? rawPositiveHabitLogs.map((v) => validatePositiveHabitLog(v))
-      : [],
+    positiveHabits: resolveLegacyThresholds(
+      Array.isArray(rawPositiveHabits)
+        ? rawPositiveHabits.map((v) => validatePositiveHabit(v))
+        : [],
+      positiveHabitLogs,
+    ),
+    positiveHabitLogs,
     ...parseJournalJSON(p),
   };
 }
@@ -454,6 +494,18 @@ export function payloadToCSV(payload: ExportPayload): string {
     ),
   );
 
+  // Separate section (not a POSITIVE_HABITS column) so older app versions, which ignore
+  // unknown sections, still import this file. Always written when there are positive habits:
+  // its absence is how an import recognizes a pre-v1.5.3 file (see readLegacyThreshold).
+  if (payload.positiveHabits.length > 0) {
+    sections.push(
+      "",
+      "POSITIVE_HABIT_LEGACY_GRADES",
+      row([...POSITIVE_HABIT_LEGACY_GRADE_COLS]),
+      ...payload.positiveHabits.map((h) => row([h.id, String(h.legacyUnlockedThreshold ?? 0)])),
+    );
+  }
+
   // Last section on purpose, and only when needed: see withEventAt.
   const timed = payload.habitLogs.filter((l) => l.eventDate.length > 10);
   if (timed.length > 0) {
@@ -506,6 +558,7 @@ const POSITIVE_HABIT_COLS_LEGACY = [
 ] as const;
 const POSITIVE_HABIT_COLS = [...POSITIVE_HABIT_COLS_LEGACY, "isCustom"] as const;
 const POSITIVE_HABIT_LOG_COLS = ["id", "positiveHabitId", "scheduledAt", "status"] as const;
+const POSITIVE_HABIT_LEGACY_GRADE_COLS = ["positiveHabitId", "legacyUnlockedThreshold"] as const;
 
 // Character-by-character CSV tokenizer that correctly handles quoted fields containing
 // embedded newlines, double-quote escapes (""), and carriage-return/newline line endings.
@@ -632,6 +685,14 @@ export function parseCSVPayload(raw: string): ExportPayload {
     POSITIVE_HABIT_COLS_LEGACY,
   );
   const positiveHabitLogRows = parseSection("POSITIVE_HABIT_LOGS", POSITIVE_HABIT_LOG_COLS);
+  // Absent in CSVs exported before v1.5.3 (or without positive habits).
+  const hasLegacyGradeSection = rows.some(
+    (r) => r.length === 1 && r[0] === "POSITIVE_HABIT_LEGACY_GRADES",
+  );
+  const legacyGradeRows = parseSection(
+    "POSITIVE_HABIT_LEGACY_GRADES",
+    POSITIVE_HABIT_LEGACY_GRADE_COLS,
+  );
   // Absent in CSVs exported before v1.3.0 or without any timestamped habit log.
   const habitLogTimeRows = parseSection("HABIT_LOG_TIMES", HABIT_LOG_TIME_COLS);
 
@@ -805,6 +866,18 @@ export function parseCSVPayload(raw: string): ExportPayload {
     },
   );
 
+  const legacyById = new Map<string, number>();
+  for (const [positiveHabitId, thresholdStr] of legacyGradeRows) {
+    if (!positiveHabitId || !positiveHabits.some((h) => h.id === positiveHabitId))
+      throw new Error("positiveHabitLegacyGrades: positiveHabitId must reference a positive habit");
+    if (legacyById.has(positiveHabitId))
+      throw new Error("positiveHabitLegacyGrades: duplicate positiveHabitId");
+    legacyById.set(
+      positiveHabitId,
+      readLegacyThreshold(Number(thresholdStr), "positiveHabitLegacyGrades"),
+    );
+  }
+
   return {
     version: EXPORT_VERSION,
     exportedAt: null,
@@ -812,7 +885,12 @@ export function parseCSVPayload(raw: string): ExportPayload {
     habitLogs,
     treatments,
     treatmentLogs,
-    positiveHabits,
+    positiveHabits: resolveLegacyThresholds(
+      hasLegacyGradeSection
+        ? positiveHabits.map((h) => ({ ...h, legacyUnlockedThreshold: legacyById.get(h.id) ?? 0 }))
+        : positiveHabits,
+      positiveHabitLogs,
+    ),
     positiveHabitLogs,
     ...parseJournalCSV(parseSection),
   };

@@ -4,7 +4,6 @@ import {
   getPositiveHabitLogsByDate,
   getAllPositiveHabitLogs,
   upsertPositiveHabitLogForDate,
-  getPositiveHabitTakenCount,
   hasNotifiedMilestone,
   markMilestoneNotified,
 } from "./positiveHabitLogs";
@@ -83,19 +82,6 @@ describe("upsertPositiveHabitLogForDate", () => {
     await expect(upsertPositiveHabitLogForDate("3", "2024-06-01", "taken")).rejects.toThrow(
       "Failed to upsert positive habit log",
     );
-  });
-});
-
-describe("getPositiveHabitTakenCount", () => {
-  it("returns the count from the query result", async () => {
-    mockDb.query.mockResolvedValue({ values: [{ count: 5 }] });
-    expect(await getPositiveHabitTakenCount("3")).toBe(5);
-    expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining("status = 'taken'"), ["3"]);
-  });
-
-  it("returns 0 when no rows match", async () => {
-    mockDb.query.mockResolvedValue({ values: [{ count: 0 }] });
-    expect(await getPositiveHabitTakenCount("3")).toBe(0);
   });
 });
 

@@ -17,6 +17,8 @@ type PositiveHabitRow = {
   reminder_day: number | null;
   created_at: string;
   is_custom: number;
+  // Absent only on a database whose migrations haven't run (tests on a bare schema).
+  legacy_unlocked_threshold?: number | null;
 };
 
 function rowToPositiveHabit(row: PositiveHabitRow): PositiveHabit {
@@ -33,6 +35,7 @@ function rowToPositiveHabit(row: PositiveHabitRow): PositiveHabit {
     reminderDay: row.reminder_day ?? null,
     createdAt: row.created_at,
     isCustom: row.is_custom !== 0,
+    legacyUnlockedThreshold: row.legacy_unlocked_threshold ?? 0,
   };
 }
 

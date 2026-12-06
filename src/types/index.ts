@@ -120,6 +120,10 @@ export interface PositiveHabit {
   createdAt: string;
   // See Habit.isCustom — same meaning, same permissive-undefined default.
   isCustom?: boolean;
+  // Milestone level reached under the pre-streak (cumulative count) rules of v1.5.x and
+  // earlier, frozen at upgrade so no badge is ever taken back. 0 (or undefined) for habits
+  // created afterwards.
+  legacyUnlockedThreshold?: number;
 }
 
 export interface PositiveHabitLog {
@@ -130,7 +134,7 @@ export interface PositiveHabitLog {
 }
 
 export interface Grade {
-  // Number of days for a streak grade (GRADES), or a cumulative count for a
+  // Number of days for a streak grade (GRADES), or a number of consecutive successes for a
   // positive-habit grade (POSITIVE_GRADES) — the meaning is defined by the array used.
   threshold: number;
   labelKey: string;

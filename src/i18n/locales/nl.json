@@ -532,8 +532,9 @@
     "unlockedBuild": "Ontgrendeld!",
     "daysNeeded_one": "Nog {{count}} dag",
     "daysNeeded_other": "Nog {{count}} dagen",
-    "countNeeded_one": "Nog {{count}} keer",
-    "countNeeded_other": "Nog {{count}} keer",
+    "streakNeeded_one": "Nog {{count}} keer op rij",
+    "streakNeeded_other": "Nog {{count}} keer op rij",
+    "streakSummary": "Huidige reeks: {{current}} · Record: {{longest}}",
     "noHabits": "Geen gewoonten",
     "noPositiveHabits": "Geen gewoonten"
   },

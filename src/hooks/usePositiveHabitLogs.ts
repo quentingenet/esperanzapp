@@ -1,10 +1,12 @@
 import { useCallback } from "react";
 import {
   getPositiveHabitLogsByDate,
-  getPositiveHabitTakenCount,
+  getPositiveHabitLogsByPositiveHabitId,
   upsertPositiveHabitLogForDate,
 } from "@/db";
-import type { PositiveHabitLog, TreatmentStatus } from "@/types";
+import type { PositiveHabit, PositiveHabitLog, TreatmentStatus } from "@/types";
+import { todayLocalDate } from "@/utils/dates";
+import { getPositiveStreakStats, type PositiveStreakStats } from "@/utils/positiveStreak";
 
 export function usePositiveHabitLogs() {
   const logStatusForDate = useCallback(
@@ -23,10 +25,15 @@ export function usePositiveHabitLogs() {
     [],
   );
 
-  const getTakenCount = useCallback(
-    async (positiveHabitId: string): Promise<number> => getPositiveHabitTakenCount(positiveHabitId),
+  const getStreakStats = useCallback(
+    async (positiveHabit: PositiveHabit): Promise<PositiveStreakStats> =>
+      getPositiveStreakStats(
+        positiveHabit,
+        await getPositiveHabitLogsByPositiveHabitId(positiveHabit.id),
+        todayLocalDate(),
+      ),
     [],
   );
 
-  return { logStatusForDate, getLogsByDate, getTakenCount };
+  return { logStatusForDate, getLogsByDate, getStreakStats };
 }
