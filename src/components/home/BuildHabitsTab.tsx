@@ -3,7 +3,6 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import SvgIcon from "@mui/material/SvgIcon";
 import TextField from "@mui/material/TextField";
@@ -18,6 +17,7 @@ import { JournalSheet } from "@/components/journal";
 import {
   ConfirmDialog,
   EmptyState,
+  FormSheet,
   OccurrenceCalendar,
   ReminderFields,
   SortableList,
@@ -437,39 +437,14 @@ export function BuildHabitsTab() {
         }}
       />
 
-      <Drawer
-        anchor="bottom"
-        open={editTarget !== null}
-        onClose={() => {
-          setEditTarget(null);
-        }}
-        slotProps={{ paper: { sx: { borderRadius: "16px 16px 0 0", maxHeight: "80dvh" } } }}
-      >
-        <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
-          <Box sx={{ px: 2, pt: 2, pb: "calc(24px + env(safe-area-inset-bottom))" }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-              {t("positiveHabits.edit")}
-            </Typography>
-            <TextField
-              fullWidth
-              label={t("treatments.form.name")}
-              value={editLabel}
-              onChange={(e) => {
-                setEditLabel(e.target.value);
-              }}
-              disabled={!isEditTargetCustom}
-              helperText={!isEditTargetCustom ? t("common.nameLocked") : undefined}
-              sx={{ mb: 2 }}
-            />
-            <ReminderFields
-              frequency={editTarget?.frequency ?? "daily"}
-              reminderEnabled={editReminderEnabled}
-              onReminderEnabledChange={setEditReminderEnabled}
-              time={editTime}
-              onTimeChange={setEditTime}
-              reminderDay={editReminderDay}
-              onReminderDayChange={setEditReminderDay}
-            />
+      <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
+        <FormSheet
+          open={editTarget !== null}
+          onClose={() => {
+            setEditTarget(null);
+          }}
+          title={t("positiveHabits.edit")}
+          actions={
             <Button
               fullWidth
               variant="contained"
@@ -485,9 +460,30 @@ export function BuildHabitsTab() {
             >
               {t("common.save")}
             </Button>
-          </Box>
-        </LocalizationProvider>
-      </Drawer>
+          }
+        >
+          <TextField
+            fullWidth
+            label={t("treatments.form.name")}
+            value={editLabel}
+            onChange={(e) => {
+              setEditLabel(e.target.value);
+            }}
+            disabled={!isEditTargetCustom}
+            helperText={!isEditTargetCustom ? t("common.nameLocked") : undefined}
+            sx={{ mt: 1, mb: 2 }}
+          />
+          <ReminderFields
+            frequency={editTarget?.frequency ?? "daily"}
+            reminderEnabled={editReminderEnabled}
+            onReminderEnabledChange={setEditReminderEnabled}
+            time={editTime}
+            onTimeChange={setEditTime}
+            reminderDay={editReminderDay}
+            onReminderDayChange={setEditReminderDay}
+          />
+        </FormSheet>
+      </LocalizationProvider>
     </Box>
   );
 }

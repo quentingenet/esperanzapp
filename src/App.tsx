@@ -39,6 +39,7 @@ import {
 } from "@/hooks/useNotifications";
 import type { NotifDomain, ReminderSchedulable } from "@/hooks/useNotifications";
 import { theme } from "@/theme";
+import { handleBackButton } from "@/utils/backButtonStack";
 import { logError, safeLocalStorageSet } from "@/utils/logger";
 import { rescheduleAllMilestoneNotifications } from "@/utils/milestoneNotifications";
 import { resolveNotificationTarget } from "@/utils/resolveNotificationTarget";
@@ -228,15 +229,19 @@ function AppContent() {
     let disposed = false;
 
     void CapApp.addListener("backButton", ({ canGoBack }) => {
-      if (activeTabRef.current !== "home") {
-        setActiveTab("home");
-      } else if (canGoBack) {
-        window.history.back();
-      } else {
-        void CapApp.exitApp().catch((e: unknown) => {
-          logError("AppContent.backButton.exitApp", e);
-        });
-      }
+      handleBackButton(activeTabRef.current === "home", canGoBack, {
+        goHome: () => {
+          setActiveTab("home");
+        },
+        goBack: () => {
+          window.history.back();
+        },
+        exitApp: () => {
+          void CapApp.exitApp().catch((e: unknown) => {
+            logError("AppContent.backButton.exitApp", e);
+          });
+        },
+      });
     })
       .then((handle) => {
         if (disposed) {

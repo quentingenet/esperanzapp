@@ -16,6 +16,7 @@ import type { PickerDayProps } from "@mui/x-date-pickers/PickerDay";
 import { format, isAfter, isBefore, startOfDay, subYears } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { toast } from "@/store/toastStore";
 import { logError } from "@/utils/logger";
 import { getPastOccurrences } from "@/utils/recurrenceUtils";
@@ -42,6 +43,9 @@ export function OccurrenceCalendar({
   const [statusMap, setStatusMap] = useState<Record<string, TreatmentStatus>>({});
   const [dialogDate, setDialogDate] = useState<Date | null>(null);
   const [showAllOccurrences, setShowAllOccurrences] = useState(false);
+  useBackButtonClose(dialogDate !== null, () => {
+    setDialogDate(null);
+  });
   const mountedRef = useRef(true);
   useEffect(
     () => () => {

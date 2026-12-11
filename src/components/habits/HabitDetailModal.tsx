@@ -18,6 +18,7 @@ const HabitStatsTab = lazy(() =>
   import("./HabitStatsTab").then((m) => ({ default: m.HabitStatsTab })),
 );
 import { useHabitLogs, useJournal } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { logError } from "@/utils/logger";
 import { toast } from "@/store/toastStore";
 import { journalOwnerKey, useJournalStore } from "@/store/journalStore";
@@ -49,6 +50,7 @@ export function HabitDetailModal({
   onRelapseDeleted,
 }: HabitDetailModalProps) {
   const { t } = useTranslation();
+  useBackButtonClose(true, onClose);
   const [tab, setTab] = useState(0);
   const [relapseOpen, setRelapseOpen] = useState(false);
   const { getLogsByHabit, deleteRelapse } = useHabitLogs();

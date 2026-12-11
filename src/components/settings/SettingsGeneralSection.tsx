@@ -19,6 +19,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { NativeSettings, AndroidSettings } from "capacitor-native-settings";
 import { useOnboarding, useAppUpdate, useNotifications } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { useOnboardingStore } from "@/store";
 import { toast } from "@/store/toastStore";
 import { SUPPORTED_LOCALES } from "@/i18n";
@@ -57,6 +58,9 @@ export function SettingsGeneralSection({
   const userName = useOnboardingStore((s) => s.userName);
   const [editName, setEditName] = useState(userName);
   const [diagOpen, setDiagOpen] = useState(false);
+  useBackButtonClose(diagOpen, () => {
+    setDiagOpen(false);
+  });
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
   const [exactAlarmGranted, setExactAlarmGranted] = useState<boolean | null>(null);

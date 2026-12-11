@@ -5,6 +5,7 @@ import Drawer from "@mui/material/Drawer";
 import Typography from "@mui/material/Typography";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { useDateLocale } from "@/hooks/useDateLocale";
 import { useJournal } from "@/hooks/useJournal";
 import { toast, useToastStore, type ToastAction } from "@/store/toastStore";
@@ -34,6 +35,7 @@ export function JournalSheet({ target, onClose, notice }: JournalSheetProps) {
   const [saving, setSaving] = useState(false);
 
   const isOpen = target !== null;
+  useBackButtonClose(isOpen, onClose);
   useEffect(() => {
     if (!isOpen) return;
     const { hold, release } = useToastStore.getState();

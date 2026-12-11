@@ -24,6 +24,7 @@ import {
 } from "@/services";
 import { peekIsEncrypted } from "@/utils/exportSerialization";
 import { useHabits, useNotifications, usePositiveHabits, useTreatments } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { useTreatmentsStore } from "@/store/treatmentsStore";
 import { usePositiveHabitsStore } from "@/store/positiveHabitsStore";
 import { toast } from "@/store/toastStore";
@@ -205,6 +206,39 @@ export function DataExportSection() {
     }
   };
 
+  const closeExport = () => {
+    setExportOpen(false);
+    resetExportEncryptState();
+  };
+
+  const closeSaveConfirm = () => {
+    setSaveConfirmOpen(false);
+  };
+
+  const closeImport = () => {
+    setImportOpen(false);
+    setImportFile(null);
+    setImportPassword("");
+  };
+
+  const closeImportPassword = () => {
+    setImportPasswordOpen(false);
+    setImportFile(null);
+    setShowImportPwd(false);
+  };
+
+  const closeWarn = () => {
+    setWarnOpen(false);
+    setImportFile(null);
+    setImportPassword("");
+  };
+
+  useBackButtonClose(exportOpen, closeExport);
+  useBackButtonClose(saveConfirmOpen, closeSaveConfirm);
+  useBackButtonClose(importOpen, closeImport);
+  useBackButtonClose(importPasswordOpen, closeImportPassword);
+  useBackButtonClose(warnOpen, closeWarn);
+
   return (
     <>
       <Box sx={{ display: "flex", gap: 3, justifyContent: "center", pt: 6, px: 2 }}>
@@ -229,15 +263,7 @@ export function DataExportSection() {
         </Button>
       </Box>
 
-      <Dialog
-        open={exportOpen}
-        onClose={() => {
-          setExportOpen(false);
-          resetExportEncryptState();
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
+      <Dialog open={exportOpen} onClose={closeExport} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>{t("export.exportBtn")}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 2.5 }}>
@@ -402,14 +428,7 @@ export function DataExportSection() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={saveConfirmOpen}
-        onClose={() => {
-          setSaveConfirmOpen(false);
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
+      <Dialog open={saveConfirmOpen} onClose={closeSaveConfirm} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>{t("export.saveBtn")}</DialogTitle>
         <DialogContent>
           <Typography variant="body2">{t("export.saveConfirmBody")}</Typography>
@@ -433,16 +452,7 @@ export function DataExportSection() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={importOpen}
-        onClose={() => {
-          setImportOpen(false);
-          setImportFile(null);
-          setImportPassword("");
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
+      <Dialog open={importOpen} onClose={closeImport} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>{t("export.importBtn")}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-line" }}>
@@ -464,16 +474,7 @@ export function DataExportSection() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={importPasswordOpen}
-        onClose={() => {
-          setImportPasswordOpen(false);
-          setImportFile(null);
-          setShowImportPwd(false);
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
+      <Dialog open={importPasswordOpen} onClose={closeImportPassword} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>{t("export.encryptedImportTitle")}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -535,14 +536,7 @@ export function DataExportSection() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={warnOpen}
-        onClose={() => {
-          setWarnOpen(false);
-          setImportFile(null);
-          setImportPassword("");
-        }}
-      >
+      <Dialog open={warnOpen} onClose={closeWarn}>
         <DialogTitle>{t("export.importWarningTitle")}</DialogTitle>
         <DialogContent>
           <Typography>{t("export.importWarningBody")}</Typography>

@@ -3,6 +3,7 @@ export { UpdateAvailableDialog } from "./UpdateAvailableDialog";
 export { BottomNav } from "./BottomNav";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { EmptyState } from "./EmptyState";
+export { FormSheet } from "./FormSheet";
 export { GradeBadge } from "./GradeBadge";
 export { OccurrenceCalendar } from "./OccurrenceCalendar";
 export { PageHeader } from "./PageHeader";

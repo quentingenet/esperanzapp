@@ -6,12 +6,19 @@ import Tabs from "@mui/material/Tabs";
 import { useTranslation } from "react-i18next";
 import { OnboardingSlider, PrivacyModal } from "@/components/onboarding";
 import { DataExportSection, SettingsGeneralSection } from "@/components/settings";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 
 export function Settings() {
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
   const [termsOpen, setTermsOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  useBackButtonClose(termsOpen, () => {
+    setTermsOpen(false);
+  });
+  useBackButtonClose(tutorialOpen, () => {
+    setTutorialOpen(false);
+  });
 
   return (
     <Box

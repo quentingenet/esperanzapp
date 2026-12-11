@@ -12,6 +12,7 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { isSameDay, isValid, parse, startOfDay } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useDateLocale } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { toEventTimestamp, toInstant } from "@/utils/dates";
 import type { RelapseDialogProps } from "@/types";
 
@@ -71,6 +72,9 @@ export function RelapseDialog({
     setTime(null);
     then();
   };
+  useBackButtonClose(open, () => {
+    close(onCancel);
+  });
   const habitStart = startOfDay(parse(habit.startDate, "yyyy-MM-dd", new Date()));
   const rawMessage = t(messageKey, { name: userName, days: stats.currentStreak });
   const displayMessage = userName.trim()

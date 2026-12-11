@@ -11,6 +11,7 @@ import { HabitCard, HabitDetailModal, HabitForm } from "@/components/habits";
 import { JournalSheet } from "@/components/journal";
 import { ConfirmDialog, EmptyState, SortableList } from "@/components/shared";
 import { useHabits, useHabitLogs, useNotifications, useStreakClock } from "@/hooks";
+import { useBackButtonClose } from "@/hooks/useBackButtonClose";
 import { useOnboardingStore } from "@/store";
 import { toast } from "@/store/toastStore";
 import { usePendingDeepLinkStore } from "@/store/pendingDeepLinkStore";
@@ -51,6 +52,9 @@ export function ReduceHabitsTab() {
   const [detailHabit, setDetailHabit] = useState<{ habit: Habit; stats: HabitStats } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Habit | null>(null);
   const [editTarget, setEditTarget] = useState<Habit | null>(null);
+  useBackButtonClose(editTarget !== null, () => {
+    setEditTarget(null);
+  });
   const [editLabel, setEditLabel] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);

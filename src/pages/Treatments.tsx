@@ -3,7 +3,6 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import SvgIcon from "@mui/material/SvgIcon";
 import TextField from "@mui/material/TextField";
@@ -17,6 +16,7 @@ import { TreatmentCard, TreatmentForm } from "@/components/treatments";
 import {
   ConfirmDialog,
   EmptyState,
+  FormSheet,
   OccurrenceCalendar,
   PageHeader,
   ReminderFields,
@@ -380,37 +380,14 @@ export function Treatments() {
         }}
       />
 
-      <Drawer
-        anchor="bottom"
-        open={editTarget !== null}
-        onClose={() => {
-          setEditTarget(null);
-        }}
-        slotProps={{ paper: { sx: { borderRadius: "16px 16px 0 0", maxHeight: "80dvh" } } }}
-      >
-        <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
-          <Box sx={{ px: 2, pt: 2, pb: "calc(24px + env(safe-area-inset-bottom))" }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-              {t("treatments.edit")}
-            </Typography>
-            <TextField
-              fullWidth
-              label={t("treatments.form.name")}
-              value={editLabel}
-              onChange={(e) => {
-                setEditLabel(e.target.value);
-              }}
-              sx={{ mb: 2 }}
-            />
-            <ReminderFields
-              frequency={editTarget?.frequency ?? "daily"}
-              reminderEnabled={editReminderEnabled}
-              onReminderEnabledChange={setEditReminderEnabled}
-              time={editTime}
-              onTimeChange={setEditTime}
-              reminderDay={editReminderDay}
-              onReminderDayChange={setEditReminderDay}
-            />
+      <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
+        <FormSheet
+          open={editTarget !== null}
+          onClose={() => {
+            setEditTarget(null);
+          }}
+          title={t("treatments.edit")}
+          actions={
             <Button
               fullWidth
               variant="contained"
@@ -426,9 +403,28 @@ export function Treatments() {
             >
               {t("common.save")}
             </Button>
-          </Box>
-        </LocalizationProvider>
-      </Drawer>
+          }
+        >
+          <TextField
+            fullWidth
+            label={t("treatments.form.name")}
+            value={editLabel}
+            onChange={(e) => {
+              setEditLabel(e.target.value);
+            }}
+            sx={{ mt: 1, mb: 2 }}
+          />
+          <ReminderFields
+            frequency={editTarget?.frequency ?? "daily"}
+            reminderEnabled={editReminderEnabled}
+            onReminderEnabledChange={setEditReminderEnabled}
+            time={editTime}
+            onTimeChange={setEditTime}
+            reminderDay={editReminderDay}
+            onReminderDayChange={setEditReminderDay}
+          />
+        </FormSheet>
+      </LocalizationProvider>
     </Box>
   );
 }

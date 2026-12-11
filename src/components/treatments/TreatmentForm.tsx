@@ -1,13 +1,10 @@
 import { useState } from "react";
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Drawer from "@mui/material/Drawer";
 import Fab from "@mui/material/Fab";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import SvgIcon from "@mui/material/SvgIcon";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format } from "date-fns";
@@ -16,7 +13,7 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { useDateLocale, useNotifications } from "@/hooks";
 import { toast } from "@/store/toastStore";
-import { ReminderFields } from "@/components/shared";
+import { FormSheet, ReminderFields } from "@/components/shared";
 import type { Frequency, TreatmentFormProps } from "@/types";
 import { FAB_SX, FAB_PULSE_SX } from "@/utils/fabAnimation";
 
@@ -106,52 +103,14 @@ export function TreatmentForm({ onSubmit, isEmpty = false }: TreatmentFormProps)
           <path d={ADD_PATH} />
         </SvgIcon>
       </Fab>
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        slotProps={{ paper: { sx: { borderRadius: "16px 16px 0 0", maxHeight: "80dvh" } } }}
-      >
-        <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
-          <Box sx={{ px: 2, pt: 2, pb: "calc(24px + env(safe-area-inset-bottom))" }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-              {t("treatments.add")}
-            </Typography>
-            <TextField
-              fullWidth
-              label={t("treatments.form.name")}
-              value={label}
-              onChange={(e) => {
-                setLabel(e.target.value);
-              }}
-              placeholder={t("treatments.form.namePlaceholder")}
-              sx={{ mb: 2 }}
-            />
-            <Select
-              fullWidth
-              value={frequency}
-              onChange={(e) => {
-                handleFrequencyChange(e.target.value);
-              }}
-              sx={{ mb: 2 }}
-            >
-              {FREQUENCIES.map((f) => (
-                <MenuItem key={f} value={f}>
-                  {t(`treatments.form.frequencies.${f}`)}
-                </MenuItem>
-              ))}
-            </Select>
-            <ReminderFields
-              frequency={frequency}
-              reminderEnabled={reminderEnabled}
-              onReminderEnabledChange={setReminderEnabled}
-              time={time}
-              onTimeChange={setTime}
-              reminderDay={reminderDay}
-              onReminderDayChange={setReminderDay}
-            />
+      <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
+        <FormSheet
+          open={open}
+          onClose={() => {
+            setOpen(false);
+          }}
+          title={t("treatments.add")}
+          actions={
             <Button
               fullWidth
               variant="contained"
@@ -168,9 +127,43 @@ export function TreatmentForm({ onSubmit, isEmpty = false }: TreatmentFormProps)
             >
               {t("common.save")}
             </Button>
-          </Box>
-        </LocalizationProvider>
-      </Drawer>
+          }
+        >
+          <TextField
+            fullWidth
+            label={t("treatments.form.name")}
+            value={label}
+            onChange={(e) => {
+              setLabel(e.target.value);
+            }}
+            placeholder={t("treatments.form.namePlaceholder")}
+            sx={{ mt: 1, mb: 2 }}
+          />
+          <Select
+            fullWidth
+            value={frequency}
+            onChange={(e) => {
+              handleFrequencyChange(e.target.value);
+            }}
+            sx={{ mb: 2 }}
+          >
+            {FREQUENCIES.map((f) => (
+              <MenuItem key={f} value={f}>
+                {t(`treatments.form.frequencies.${f}`)}
+              </MenuItem>
+            ))}
+          </Select>
+          <ReminderFields
+            frequency={frequency}
+            reminderEnabled={reminderEnabled}
+            onReminderEnabledChange={setReminderEnabled}
+            time={time}
+            onTimeChange={setTime}
+            reminderDay={reminderDay}
+            onReminderDayChange={setReminderDay}
+          />
+        </FormSheet>
+      </LocalizationProvider>
     </>
   );
 }

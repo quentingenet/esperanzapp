@@ -2,16 +2,15 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Drawer from "@mui/material/Drawer";
 import Fab from "@mui/material/Fab";
 import SvgIcon from "@mui/material/SvgIcon";
-import Typography from "@mui/material/Typography";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format, startOfDay } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { HabitDropdown } from "./HabitDropdown";
+import { FormSheet } from "@/components/shared/FormSheet";
 import { useDateLocale } from "@/hooks";
 import type { HabitFormProps, HabitTypeId } from "@/types";
 import { getHabitTypeConfig } from "@/utils/habitTypes";
@@ -94,56 +93,52 @@ export function HabitForm({ onSubmit, existingHabits, isEmpty = false }: HabitFo
           <path d={ADD_PATH} />
         </SvgIcon>
       </Fab>
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        slotProps={{ paper: { sx: { borderRadius: "16px 16px 0 0", maxHeight: "90dvh" } } }}
-      >
-        <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
-          <Box sx={{ px: 2, pt: 2, pb: "calc(16px + env(safe-area-inset-bottom))" }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-              {t("habits.add")}
-            </Typography>
-            <Box sx={{ overflowY: "auto", maxHeight: "55dvh" }}>
-              <HabitDropdown
-                selectedId={selectedId}
-                customLabel={customLabel}
-                onSelect={setSelectedId}
-                onCustomChange={setCustomLabel}
-              />
-            </Box>
-            {isDuplicate && (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                {t("habits.duplicateWarning")}
-              </Alert>
-            )}
-            <Box sx={{ mt: 2 }}>
-              <DatePicker
-                value={startDate}
-                onChange={setStartDate}
-                label={t("habits.form.startDate")}
-                maxDate={today}
-                slotProps={{
-                  textField: { fullWidth: true, "aria-label": t("habits.form.startDate") },
-                }}
-              />
-            </Box>
+      <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
+        <FormSheet
+          open={open}
+          onClose={() => {
+            setOpen(false);
+          }}
+          title={t("habits.add")}
+          actions={
             <Button
               fullWidth
               variant="contained"
               onClick={handleSubmit}
               disabled={!canSubmit}
               aria-label={t("common.save")}
-              sx={{ mt: 2, mb: 1, minHeight: 48, borderRadius: 2 }}
+              sx={{ minHeight: 48, borderRadius: 2 }}
             >
               {t("common.save")}
             </Button>
+          }
+        >
+          <Box sx={{ flex: 1, minHeight: 160, overflowY: "auto" }}>
+            <HabitDropdown
+              selectedId={selectedId}
+              customLabel={customLabel}
+              onSelect={setSelectedId}
+              onCustomChange={setCustomLabel}
+            />
           </Box>
-        </LocalizationProvider>
-      </Drawer>
+          {isDuplicate && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              {t("habits.duplicateWarning")}
+            </Alert>
+          )}
+          <Box sx={{ mt: 2 }}>
+            <DatePicker
+              value={startDate}
+              onChange={setStartDate}
+              label={t("habits.form.startDate")}
+              maxDate={today}
+              slotProps={{
+                textField: { fullWidth: true, "aria-label": t("habits.form.startDate") },
+              }}
+            />
+          </Box>
+        </FormSheet>
+      </LocalizationProvider>
     </>
   );
 }
